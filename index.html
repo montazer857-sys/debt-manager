@@ -480,7 +480,7 @@ function fill(){const r=$('#res');if(!r)return;let a=list().filter(p=>(p.name+' 
 if(flt==='open')a=a.filter(p=>rest(p)>0);if(flt==='late')a=a.filter(late);if(flt==='soon')a=a.filter(soon);
 if(flt==='today')a=a.filter(p=>p.tx.some(t=>t.type==='pay'&&t.date===day()));r.innerHTML=items(byRest(a))}
 function render(){$('#app').innerHTML=V[view]();if(view==='people')fill();
-const b=(v,i,l)=>`<button class="${view===v?'on':''}" onclick="flt='';q='';go('${v}')"><span class="nav-icon">${icon(i)}</span><span class="nav-label">${l}</span></button>`;$('#nav').innerHTML=b('home','home','الرئيسية')+b('people','people',S.dir==='in'?'المديونين':'الدائنين')+`<button class="plus" aria-label="إضافة" onclick="personForm()">＋</button>`+b('reports','cash',S.kind==='shop'?'صادر ووارد':'التقارير')+b('me','user','حسابي')}
+const b=(v,i,l)=>`<button class="${view===v?'on':''}" onclick="flt='';q='';go('${v}')"><span class="nav-icon">${icon(i)}</span><span class="nav-label">${l}</span></button>`;$('#nav').innerHTML=b('home','home','الرئيسية')+b('people','people',S.dir==='in'?'المديونين':'الدائنين')+`<button class="plus" aria-label="إضافة" onclick="personForm()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`+b('reports','cash',S.kind==='shop'?'صادر ووارد':'التقارير')+b('me','user','حسابي')}
 
 function modal(html,ok,label='حفظ'){const d=$('#dlg');d.className=html.includes('person-form')?'person-dialog':'';d.innerHTML=`<form>${html}<div class="two"><button class="btn">${label}</button><button type="button" class="btn w" onclick="dlg.close()">إلغاء</button></div></form>`;
 d.querySelector('form').onsubmit=e=>{e.preventDefault();if(ok(Object.fromEntries(new FormData(e.target)))!==false){d.close();render()}};d.showModal()}
@@ -716,7 +716,7 @@ ${creating?'<label>أعد كتابة الرمز</label><input id="pass2" type="p
   g.querySelector('form').onsubmit=e=>{e.preventDefault();sign(creating)}}
 if(location.protocol.startsWith('http')&&!localStorage.getItem('debtbook-user'))gate(true);
 // ===== تصميم صفحتي حسابي والتقارير =====
-const IC={more:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',shop:'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',
+const IC={home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.3-3.5 2.5-5.5 6.5-5.5s6.2 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 6.8M17 14.5c2.5.5 4 2.2 4.5 5.5"/>',cash:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6V4h10v2"/><circle cx="12" cy="15" r="2.5"/>',more:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',shop:'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',
 sound:'<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 face:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 10v1M15 10v1M9 15q3 2 6 0"/>',down:'<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',up:'<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
 out:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',sheet:'<path d="M5 3h14v18H5zM5 9h14M5 15h14M11 9v12"/>',print:'<path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/>'};
@@ -1510,4 +1510,12 @@ if(document.body.classList.contains('gated'))drawGate();
 #nav button .nav-label{display:block;font-size:12px;line-height:1.25}
 #nav button.on .nav-icon svg{stroke-width:2.2}
 #app button.btn svg{width:18px;height:18px;vertical-align:-4px;margin-inline-end:5px}
+</style>
+
+<style id="nav-svg-final-fix">
+#app nav#nav{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate}
+#app nav#nav .nav-icon svg{display:block;width:27px;height:27px;overflow:visible}
+#app nav#nav button.plus{display:grid;place-items:center}
+#app nav#nav button.plus svg{width:42px;height:42px;stroke:#fff;stroke-width:2.3;stroke-linecap:round;fill:none}
+html[data-theme="dark"] #app nav#nav{background:#15211c!important}
 </style>
