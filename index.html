@@ -1105,7 +1105,9 @@ V.home=function(){
 <div class="hm-acts"><button onclick="personForm()"><span>➕</span>دين جديد</button><button onclick="hmPay()"><span>💵</span>تسجيل دفعة</button><button onclick="hmSearch()"><span>🔍</span>بحث</button></div>
 <h2>⏰ ${mine?'لازم تطالبهم':'لازم تسددلهم'}</h2>${due.length?due.map(p=>`<div class="hm-row">${who(p,`<span class="${late(p)?'red':''}">${late(p)?'متأخر '+days(p)+' يوم':'موعده '+esc(p.due)}</span> · ${m(rest(p),p.cur)}`)}<button class="hm-wa" onclick="hmWa('${p.id}')">واتساب</button></div>`).join(''):'<div class="card center mut">ماكو متأخرين ولا مواعيد قريبة 👌</div>'}
 <h2>🧾 آخر الحركات</h2>${last.length?last.map(({p,x})=>`<div class="hm-row">${who(p,esc(x.date))}<b class="${x.type==='pay'?'grn':'red'}">${x.type==='pay'?'تسديد':'دين'} ${m(Number(x.amount),p.cur)}</b></div>`).join(''):'<div class="card center mut">ماكو حركات بعد. دوس «دين جديد»</div>'}`};
-const r0=render;render=function(){if(view!=='home')$('#app').classList.remove('hide-money');return r0.apply(this,arguments)};
+const r0=render;render=function(){if(view!=='home')$('#app').classList.remove('hide-money');const res=r0.apply(this,arguments);
+  if(S.kind==='shop'){const n=$('#nav').children[3];if(n){n.innerHTML='<span>💰</span>صادر ووارد';n.setAttribute('onclick',"go('cash')");n.classList.toggle('on',view==='cash')}}
+  return res};
 render();
 })();
 </script>
@@ -1155,9 +1157,15 @@ window.shareStatement=function(){
 </script>
 <style id="shop-layer">
 body.personal .sel select:first-child{display:none}
-#app .kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-#app .kinds button,#app .cash button{border:2px solid #16845f33;border-radius:18px;background:none;color:inherit;font:700 15px inherit;padding:14px 6px}
-#app .kinds button.on{background:#16845f;color:#fff;border-color:#16845f}
+#app .kind-h{margin:18px 4px 8px}#app .kinds{display:grid;gap:10px;margin-bottom:14px}
+#app .kinds button{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:14px;border:2px solid #16845f22;border-radius:20px;background:none;color:inherit;font:inherit}
+#app .kinds button>span{font-size:28px}#app .kinds button>div{flex:1}#app .kinds b{display:block;font-size:17px}#app .kinds small{opacity:.65}
+#app .kinds i{width:28px;height:28px;border-radius:50%;border:2px solid #16845f55;display:grid;place-items:center;font-style:normal}
+#app .kinds button.on{border-color:#16845f;background:#16845f14}#app .kinds button.on i{background:#16845f;color:#fff}
+#app .side{border-width:2px}#app .side.out{border-color:#d6453544}#app .side h2{margin:0}#app .side .big{display:block;font-size:30px;margin-top:8px}
+#app .side>button{width:100%;margin:10px 0;background:#16845f;color:#fff;border:0}#app .side.out>button{background:#c0392b}
+#app .ln{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #8883}#app .ln>div{flex:1}#app .ln small{display:block;opacity:.6}#app .ln button{border:0;padding:8px}
+#app .cash button{border:2px solid #16845f33;border-radius:18px;background:none;color:inherit;font:700 15px inherit;padding:14px 6px}
 #app .cash{border:1px solid #16845f33;border-radius:24px;padding:16px;margin:14px 0}
 #app .cash .two3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:12px 0;gap:6px}#app .cash .two3 b{display:block;font-size:16px}
 #app .cash .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1191,9 +1199,23 @@ V.home=function(){let out=home0.call(V);if(S.kind!=='shop')return out;
   const card=`<div class="cash"><b>🏪 صندوق المحل · هذا الأسبوع</b>${summary(week(weekStart(day())))}${btns}<button style="width:100%;margin-top:8px" onclick="go('cash')">📊 التقرير الأسبوعي</button></div>`;
   return out.replace('<div class="hm-acts">',card+'<div class="hm-acts">')};
 const me0=V.me;
-V.me=function(){const b=(k,l)=>`<button class="${S.kind===k?'on':''}" onclick="setKind('${k}')">${l}</button>`;
-  return `<div class="card"><b>⚙️ نوع الحساب</b><div class="kinds">${b('shop','🏪 محل')}${b('personal','👤 خاص بي')}</div><div class="mut" style="margin-top:8px">محل: ديون مع صادر ووارد. خاص بي: المديونين فقط.</div></div>`+me0.call(V)};
-const r0=render;render=function(){const solo=S.kind==='personal';document.body.classList.toggle('personal',solo);if(solo)S.dir='in';if(view==='cash'&&S.kind!=='shop')view='home';return r0.apply(this,arguments)};
+V.me=function(){
+  const b=(k,ic,title,sub)=>`<button class="${S.kind===k?'on':''}" aria-pressed="${S.kind===k}" onclick="setKind('${k}')"><span>${ic}</span><div><b>${title}</b><small>${sub}</small></div><i>${S.kind===k?'✓':''}</i></button>`;
+  const card=`<h2 class="kind-h">نوع الحساب</h2><div class="kinds">${b('shop','🏪','محل','ديون + صادر ووارد')}${b('personal','👤','خاص بي','المديونين فقط')}</div>`;
+  const out=me0.call(V),i=out.search(/<[^<>]*>الإعدادات</);return i<0?out+card:out.slice(0,i)+card+out.slice(i)};
+const list_=(t,title)=>{const a=entries().filter(x=>x.type===t),c=t==='in'?'grn':'red';
+  return `<div class="cash side ${t}"><h2>${title}</h2><div class="mut">${t==='in'?'الفلوس اللي تدخل للمحل':'الفلوس اللي تطلع من المحل'}</div><b class="big ${c}">${money(total(week(weekStart(day())),t))}</b><small>هذا الأسبوع</small><button onclick="cashForm('${t}')">＋ إضافة ${t==='in'?'وارد':'صادر'}</button>${a.map(x=>`<div class="ln"><div><b>${esc(x.note||(t==='in'?'وارد':'صادر'))}</b><small>${esc(x.date)}</small></div><b class="${c}">${money(x.amount)}</b><button aria-label="حذف" onclick="delCash('${esc(x.id)}')">🗑️</button></div>`).join('')||'<div class="mut ln">ماكو حركات بعد</div>'}</div>`};
+V.cash=()=>{
+  const start=weekStart(day()),w=week(start),names=['سبت','أحد','اثنين','ثلاثا','أربعا','خميس','جمعة'];
+  const rows=names.map((n,i)=>{const a=w.filter(x=>x.date===add(start,i));return{n,in:total(a,'in'),out:total(a,'out')}}),max=Math.max(1,...rows.flatMap(r=>[r.in,r.out]));
+  const older=[...new Set(entries().map(x=>weekStart(x.date)))].filter(s=>s!==start).slice(0,8);
+  return `<h2>💰 صادر ووارد</h2><div class="cash"><b>هذا الأسبوع (من ${start})</b>${summary(w)}<div class="days">${rows.map(r=>`<div><span><i style="height:${r.in/max*96}px"></i><i style="height:${r.out/max*96}px"></i></span>${r.n}</div>`).join('')}</div></div>
+${list_('in','⬇️ الوارد')}${list_('out','⬆️ الصادر')}
+${older.length?'<h2>الأسابيع السابقة</h2>'+older.map(s=>`<div class="cash"><b>أسبوع ${s}</b>${summary(week(s))}</div>`).join(''):''}
+<button class="btn w" onclick="go('reports')">📊 تقارير الديون</button>`};
+const r0=render;render=function(){const solo=S.kind==='personal';document.body.classList.toggle('personal',solo);if(solo)S.dir='in';if(view==='cash'&&S.kind!=='shop')view='home';const res=r0.apply(this,arguments);
+  if(S.kind==='shop'){const n=$('#nav').children[3];if(n){n.innerHTML='<span>💰</span>صادر ووارد';n.setAttribute('onclick',"go('cash')");n.classList.toggle('on',view==='cash')}}
+  return res};
 render();
 })();
 </script>
