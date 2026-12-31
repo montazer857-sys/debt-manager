@@ -431,8 +431,8 @@ document.addEventListener('click',e=>{if(e.target.closest('button,label.btn,summ
 // ===== الإشعارات =====
 let prevSeen=0;
 const txTime=t=>parseInt(t.id.slice(0,-4),36)||0;
-const dueList=()=>S.people.filter(p=>late(p)||soon(p)).sort((a,b)=>a.due.localeCompare(b.due));
-const activity=()=>S.people.flatMap(p=>p.tx.map(t=>({p,t}))).sort((a,b)=>txTime(b.t)-txTime(a.t)).slice(0,30);
+const dueList=()=>S.people.filter(p=>p.dir==='in'&&(late(p)||soon(p))).sort((a,b)=>a.due.localeCompare(b.due));
+const activity=()=>S.people.filter(p=>p.dir==='in').flatMap(p=>p.tx.map(t=>({p,t}))).sort((a,b)=>txTime(b.t)-txTime(a.t)).slice(0,30);
 const badge=()=>dueList().length+activity().filter(x=>txTime(x.t)>(S.seen||0)).length;
 function openNotes(){prevSeen=S.seen||0;S.seen=Date.now();save();go('notes')}
 const note=(p,icon,title,sub,fresh)=>`<button class="card item ${fresh?'fresh':''}" onclick="go('person','${p.id}')"><div class="row">${face(p.name,p.photo)}<div class="grow"><b>${icon} ${esc(title)}</b><div class="mut">${esc(sub)}</div></div></div></button>`;
@@ -1507,5 +1507,81 @@ input[type=date]::-webkit-date-and-time-value{text-align:center;margin:0}
 body.personal .seg{display:none}
 input[type=search]{-webkit-appearance:none;appearance:none}
 </style>
-<style id="weekly-report-styles">#app .weekly-report{padding:16px;margin:12px 0;border:1px solid var(--line,#dce9e2);border-radius:20px;background:var(--card,#fff)}#app .weekly-report-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}#app .weekly-report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#app .weekly-report-grid>div{display:grid;gap:6px;background:var(--soft,#f4f8f5);border-radius:13px;padding:10px 7px;min-width:0}#app .weekly-report-grid small{color:var(--muted,#718078);font-size:11px}#app .weekly-report-grid b{font-size:13px;overflow-wrap:anywhere}</style></body>
+<style id="weekly-report-styles">#app .weekly-report{padding:16px;margin:12px 0;border:1px solid var(--line,#dce9e2);border-radius:20px;background:var(--card,#fff)}#app .weekly-report-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}#app .weekly-report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#app .weekly-report-grid>div{display:grid;gap:6px;background:var(--soft,#f4f8f5);border-radius:13px;padding:10px 7px;min-width:0}#app .weekly-report-grid small{color:var(--muted,#718078);font-size:11px}#app .weekly-report-grid b{font-size:13px;overflow-wrap:anywhere}</style><style id="wallet-layer">
+#app .sel select:first-child{display:none}#app .sel{grid-template-columns:1fr}
+#app .wl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:12px}
+#app .wl::-webkit-scrollbar{display:none}
+#app .wl>div{flex:0 0 100%;box-sizing:border-box;min-width:0;min-height:232px;margin:0;scroll-snap-align:center;scroll-snap-stop:always;border:0;border-radius:28px;padding:22px;color:#fff}
+#app .wl-cash{background:linear-gradient(135deg,#24415f,#0e1d33);box-shadow:0 8px 22px rgba(14,29,51,.18);display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+#app .wl-cash .two3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+#app .wl-cash .two3 b{display:block;font-size:16px;margin-top:4px}
+#app .wl-cash .grn{color:#6ff5c6}#app .wl-cash .red{color:#ff9d93}
+#app .wl-cash .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#app .wl-cash button{border:1px solid #ffffff33;border-radius:15px;background:#ffffff14;color:#fff;font:700 14px inherit;padding:11px 4px}
+#app .wl-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 14px}
+#app .wl-dots button{width:8px;height:8px;padding:0;border:0;border-radius:8px;background:#16845f40;transition:width .2s}
+#app .wl-dots button.on{width:22px;background:#16845f}
+</style>
+<script>
+// ===== المربع الأخضر صار كرتين: الديون + صندوق المحل، وبس الناس الي تطلبهم =====
+(()=>{
+let card=0;
+// الكرت الثاني على يسار الأول (RTL) فموقعه سالب وهذا يناسب scrollLeft
+const offset=(w,i)=>w.children[i].offsetLeft-w.children[0].offsetLeft;
+window.wlGo=i=>{const w=$('#app .wl');w.scrollTo({left:offset(w,i),behavior:'smooth'})};
+const home0=V.home;
+V.home=function(){
+  const t=document.createElement('template');t.innerHTML=home0.call(V);
+  const debts=t.content.querySelector('.hm-card'),cash=t.content.querySelector('.cash');
+  if(!debts||!cash)return t.innerHTML; // الحساب الخاص ما عنده صندوق، يبقى كرت واحد
+  cash.className='wl-card wl-cash';
+  cash.querySelectorAll('.two3 b').forEach(b=>b.innerHTML=`<span class="m">${b.innerHTML}</span>`);
+  const wrap=document.createElement('div');wrap.className='wl';
+  debts.before(wrap);wrap.append(debts,cash);
+  wrap.insertAdjacentHTML('afterend',`<div class="wl-dots">${['الديون','صندوق المحل'].map((l,i)=>`<button class="${i===card?'on':''}" aria-label="${l}" onclick="wlGo(${i})"></button>`).join('')}</div>`);
+  return t.innerHTML};
+const r0=render;
+render=function(){
+  S.dir='in'; // بس الناس الي أطلبهم
+  const res=r0.apply(this,arguments);
+  document.querySelector('#app .seg')?.remove(); // زر إليّ/عليّ بصفحة التقارير
+  const w=$('#app .wl');
+  if(w){w.scrollLeft=offset(w,card);
+    w.onscroll=()=>{const i=Math.min(1,Math.round(Math.abs(w.scrollLeft)/(w.clientWidth+10)));if(i===card)return;card=i;
+      document.querySelectorAll('#app .wl-dots button').forEach((d,n)=>d.classList.toggle('on',n===i))}}
+  return res};
+render();
+})();
+</script>
+<style id="profile-layer">
+#app .profile.pf{padding:26px 18px 18px;display:flex;flex-direction:column;align-items:center}
+#app .pf-photo{position:relative;display:block;width:110px;height:110px;margin:0;cursor:pointer}
+#app .pf-photo .av{width:110px;height:110px;margin:0;border:3px solid #ffffffd9;box-sizing:border-box;object-fit:cover}
+#app .pf-photo span{position:absolute;bottom:0;left:-2px;width:36px;height:36px;border-radius:50%;background:#fff;color:#117a55;display:grid;place-items:center;box-shadow:0 3px 10px #0004}
+#app .pf-photo svg{width:20px;height:20px;margin:0}
+#app .pf .pill{margin:8px 0 16px}
+#app .pf-rows{width:100%;border-radius:20px;background:#ffffff17;overflow:hidden}
+#app .pf-rows button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#fff;font:inherit;text-align:right;padding:12px 16px}
+#app .pf-rows button+button{border-top:1px solid #ffffff22}
+#app .pf-rows div{flex:1;min-width:0}#app .pf-rows small{display:block;font-size:12px;opacity:.75}
+#app .pf-rows b{display:block;font-size:17px;color:#fff;overflow-wrap:anywhere}
+#app .pf-rows i{font-style:normal;font-size:13px;padding:5px 12px;border-radius:20px;background:#ffffff22}
+</style>
+<script>
+// ===== ترتيب المربع الأخضر بصفحة حسابي: صورة واسم واسم المحل قابلة للتغيير =====
+(()=>{
+const me0=V.me;
+V.me=function(){
+  const t=document.createElement('template');t.innerHTML=me0.call(V);
+  const box=t.content.querySelector('.profile');if(!box)return t.innerHTML;
+  const row=(key,label,fn)=>`<button onclick="editField('${key}','${fn}')"><div><small>${label}</small><b>${esc(S[key]||'—')}</b></div><i>تعديل</i></button>`;
+  box.classList.add('pf');
+  box.innerHTML=`<label class="pf-photo" aria-label="تغيير الصورة">${face(S.owner,S.photo,'big')}<span><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3,8H7L9,5H15L17,8H21V20H3ZM12,11A3,3,0,1,0,12,17A3,3,0,1,0,12,11"/></svg></span><input type="file" accept="image/*" hidden onchange="myPhoto(this.files[0])"></label>
+<div class="pill">${S.kind==='shop'?'محل':'خاص بي'}</div>
+<div class="pf-rows">${row('owner','الاسم','الاسم')}${S.kind==='shop'?row('shop','اسم المحل','اسم المحل'):''}</div>`;
+  return t.innerHTML};
+render();
+})();
+</script>
+</body>
 </html>
