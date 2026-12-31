@@ -462,7 +462,7 @@ d.innerHTML=`<form id="debt-wizard-form"><div class="debt-wizard-head"><div><h2>
 <div class="debt-wizard-progress">${[1,2,3].map(n=>`<span class="${n<=step?'done':''}"></span>`).join('')}</div>${content}<div class="debt-wizard-error" id="wiz-error"></div>
 <div class="debt-wizard-actions">${step>1?'<button type="button" class="back" id="wiz-back">رجوع</button>':''}<button type="button" class="cancel" id="wiz-cancel">إلغاء</button><button type="button" class="next" id="wiz-next">${step===3?'حفظ الدين':'التالي'}</button></div></form>`;
 const form=$('#debt-wizard-form');
-form.querySelector('#wiz-cancel').onclick=()=>{read();if(confirm('هل تريد إلغاء إضافة هذا الدين؟ لن يتم حفظ أي معلومات.'))d.close()};
+form.querySelector('#wiz-cancel').onclick=()=>d.close();
 form.querySelectorAll('input:not([type=file])').forEach(el=>el.addEventListener('input',()=>{w[el.name]=el.value}));
 const photo=form.querySelector('#wiz-photo');if(photo)photo.addEventListener('change',()=>{w.photo=photo.files&&photo.files[0]||null;const copy=form.querySelector('.photo-upload-copy');if(copy){copy.innerHTML=`<strong>${w.photo?'تم اختيار الصورة':'اختيار صورة'}</strong><small>${w.photo?esc(w.photo.name):'اضغط هنا لإضافة صورة من جهازك'}</small>`}});
 const back=form.querySelector('#wiz-back');if(back)back.onclick=()=>{read();w.step--;paint()};
@@ -1057,6 +1057,50 @@ new MutationObserver(ms=>{for(const m of ms){const p=m.target;if(p.id==='preview
 for(let i=0;i<9;i++){const l=document.createElement('i');l.className='leaf';l.style.cssText=`left:${i*11+3}%;animation-duration:${11+i%4*3}s;animation-delay:-${i*2.3}s`;leafBox().append(l)}
 function leafBox(){let b=$('#leaves');if(!b){b=document.createElement('div');b.id='leaves';b.setAttribute('aria-hidden','true');document.head.insertAdjacentHTML('beforeend','<style>#leaves{display:none}body.gated #leaves{display:block;position:fixed;inset:0;pointer-events:none;z-index:46}</style>');document.body.append(b)}return b}
 if(document.body.classList.contains('gated'))drawGate();
+})();
+</script>
+<style id="home-layer">
+#app .hm-top{display:flex;align-items:center;gap:10px}#app .hm-top .grow{flex:1}
+#app .hm-ic{border:0;background:#8882;border-radius:14px;width:44px;height:44px;font-size:20px;position:relative;color:inherit}
+#app .hm-ic i{position:absolute;top:-4px;left:-4px;background:#d64535;color:#fff;border-radius:10px;font:700 11px/18px sans-serif;min-width:18px}
+#app .hm-card{background:linear-gradient(135deg,#16845f,#084d39);color:#fff;border-radius:28px;padding:22px;margin:12px 0;position:relative}
+#app .hm-card b{display:block;font-size:34px;margin:6px 0}#app .hm-bar{height:9px;border-radius:9px;background:#fff3;margin-top:12px;overflow:hidden}#app .hm-bar i{display:block;height:100%;background:#6ff5c6}
+#app .hm-bear{position:absolute;left:16px;top:14px;font-size:38px}#app .hm-bear.joy{animation:b-jump .6s ease-out 3}
+#app .hm-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#app .hm-acts button,#app .hm-row{border:0;border-radius:18px;background:#16845f14;color:inherit;font:inherit;font-weight:700}
+#app .hm-acts button{padding:14px 4px}#app .hm-acts span{display:block;font-size:24px}
+#app .hm-row{display:flex;align-items:center;gap:10px;padding:10px;margin-bottom:8px}
+#app .hm-row .who{flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;text-align:right;display:flex;gap:10px;align-items:center}
+#app .hm-row small{display:block;font-weight:400;opacity:.7}#app .hm-wa{border:0;border-radius:12px;background:#16845f;color:#fff;padding:9px 11px;font:700 13px inherit}
+#app .red{color:#d64535}#app .grn{color:#16845f}#app.hide-money .m{filter:blur(8px)}
+</style>
+<script>
+// ===== الصفحة الرئيسية الجديدة =====
+(()=>{
+let hidden=false;try{hidden=localStorage.getItem('hm-hide')==='1'}catch(e){}
+const m=(n,c)=>`<span class="m">${money(n,c)}</span>`;
+window.hmHide=()=>{hidden=!hidden;try{localStorage.setItem('hm-hide',hidden?'1':'0')}catch(e){}render()};
+window.hmPay=()=>{go('people');filterBy('open')};
+window.hmSearch=()=>{go('people');$('#app input')?.focus()};
+window.hmWa=id=>{pid=id;remind()};
+const who=(p,sub)=>`<button class="who" onclick="go('person','${p.id}')">${face(p.name,p.photo)}<span>${esc(p.name)}<small>${sub}</small></span></button>`;
+V.home=function(){
+  const a=list(),t=totals(a),mine=S.dir==='in',month=day().slice(0,7);
+  const all=a.flatMap(p=>p.tx.map(x=>({p,x})));
+  const got=round(all.filter(o=>o.x.type==='pay'&&String(o.x.date).startsWith(month)).reduce((s,o)=>s+Number(o.x.amount),0));
+  const pc=t.debt?Math.min(100,Math.round(t.pay/t.debt*100)):0,joy=all.some(o=>o.x.type==='pay'&&o.x.date===day());
+  const days=p=>Math.round((new Date(day())-new Date(p.due))/864e5);
+  const due=[...a.filter(late).sort((x,y)=>days(y)-days(x)),...a.filter(soon).sort((x,y)=>x.due.localeCompare(y.due))];
+  const last=all.sort((x,y)=>String(y.x.date).localeCompare(String(x.x.date))).slice(0,5);
+  $('#app').classList.toggle('hide-money',hidden);
+  return `<div class="hm-top">${face(S.owner,S.photo)}<div class="grow"><div class="mut">أهلاً بك</div><b>${esc(S.owner)}</b></div>
+<button class="hm-ic" aria-label="إخفاء المبالغ" onclick="hmHide()">${hidden?'🙈':'👁️'}</button><button class="hm-ic" aria-label="الإشعارات" onclick="openNotes()">🔔${badge()?`<i>${badge()>99?'99+':badge()}</i>`:''}</button></div>${selectors()}
+<div class="hm-card"><span class="hm-bear${joy?' joy':''}">🐻</span><small>${mine?'مجموع الباقي على الناس':'مجموع الباقي عليك'}</small><b>${m(t.rest)}</b><small>${mine?'استلمت':'سددت'} هذا الشهر ${m(got)}</small><div class="hm-bar"><i style="width:${pc}%"></i></div><small>نسبة التسديد ${pc}%</small></div>
+<div class="hm-acts"><button onclick="personForm()"><span>➕</span>دين جديد</button><button onclick="hmPay()"><span>💵</span>تسجيل دفعة</button><button onclick="hmSearch()"><span>🔍</span>بحث</button></div>
+<h2>⏰ ${mine?'لازم تطالبهم':'لازم تسددلهم'}</h2>${due.length?due.map(p=>`<div class="hm-row">${who(p,`<span class="${late(p)?'red':''}">${late(p)?'متأخر '+days(p)+' يوم':'موعده '+esc(p.due)}</span> · ${m(rest(p),p.cur)}`)}<button class="hm-wa" onclick="hmWa('${p.id}')">واتساب</button></div>`).join(''):'<div class="card center mut">ماكو متأخرين ولا مواعيد قريبة 👌</div>'}
+<h2>🧾 آخر الحركات</h2>${last.length?last.map(({p,x})=>`<div class="hm-row">${who(p,esc(x.date))}<b class="${x.type==='pay'?'grn':'red'}">${x.type==='pay'?'تسديد':'دين'} ${m(Number(x.amount),p.cur)}</b></div>`).join(''):'<div class="card center mut">ماكو حركات بعد. دوس «دين جديد»</div>'}`};
+const r0=render;render=function(){if(view!=='home')$('#app').classList.remove('hide-money');return r0.apply(this,arguments)};
+render();
 })();
 </script>
 </body>
