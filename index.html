@@ -491,8 +491,8 @@ const err='<p id="err" class="amt" style="margin-top:8px;white-space:normal"></p
 
 function debtWizard(){
 const d=$('#dlg');d.className='person-dialog';
-const w={step:1,name:'',phone:'',amount:'',note:'',due:'',photo:null};
-function read(){const f=d.querySelector('form');if(!f)return;const fd=new FormData(f);for(const k of ['name','phone','amount','note','due'])if(fd.has(k))w[k]=String(fd.get(k)||'').trim();}
+const w={step:1,name:'',phone:'',amount:'',note:'',date:day(),due:'',photo:null};
+function read(){const f=d.querySelector('form');if(!f)return;const fd=new FormData(f);for(const k of ['name','phone','amount','note','date','due'])if(fd.has(k))w[k]=String(fd.get(k)||'').trim();}
 function paint(){
 const step=w.step;
 const content=step===1?`
@@ -502,9 +502,10 @@ const content=step===1?`
 step===2?`
 <div class="person-fields"><div class="field"><label for="wiz-amount">مبلغ الدين <span>اختياري</span></label><div class="amount-wrap"><input id="wiz-amount" name="amount" inputmode="decimal" placeholder="اكتب المبلغ" value="${esc(w.amount)}"><span>${esc(CUR[S.cur][1])}</span></div></div>
 <div class="field"><label for="wiz-note">سبب الدين / التفاصيل <span>اختياري</span></label><input id="wiz-note" name="note" placeholder="مثلاً: شراء مواد، سلفة..." value="${esc(w.note)}"></div>
+<div class="field"><label for="wiz-date">تاريخ الدين</label><input id="wiz-date" name="date" type="date" value="${esc(w.date)}"></div>
 <p class="form-hint">تگدر تضيف اسم الشخص أولاً وتخلي مبلغ الدين فارغ إذا ما تريد تسجل مبلغ حالياً.</p></div>`:
 `<div class="person-fields"><div class="field"><label for="wiz-due">موعد الاستحقاق <span>اختياري</span></label><input id="wiz-due" name="due" type="date" value="${esc(w.due)}"></div>
-<div class="debt-wizard-panel"><div class="debt-wizard-review"><div><span>الاسم</span><strong>${esc(w.name||'—')}</strong></div><div><span>رقم الموبايل</span><strong>${esc(w.phone||'غير مضاف')}</strong></div><div><span>مبلغ الدين</span><strong>${w.amount?esc(money(round(num(w.amount)),S.cur)):'لم يتم تحديد مبلغ'}</strong></div><div><span>التفاصيل</span><strong>${esc(w.note||'—')}</strong></div><div><span>موعد الاستحقاق</span><strong>${esc(w.due||'غير محدد')}</strong></div></div></div>
+<div class="debt-wizard-panel"><div class="debt-wizard-review"><div><span>الاسم</span><strong>${esc(w.name||'—')}</strong></div><div><span>رقم الموبايل</span><strong>${esc(w.phone||'غير مضاف')}</strong></div><div><span>مبلغ الدين</span><strong>${w.amount?esc(money(round(num(w.amount)),S.cur)):'لم يتم تحديد مبلغ'}</strong></div><div><span>تاريخ الدين</span><strong>${esc(w.date||day())}</strong></div><div><span>التفاصيل</span><strong>${esc(w.note||'—')}</strong></div><div><span>موعد الاستحقاق</span><strong>${esc(w.due||'غير محدد')}</strong></div></div></div>
 <div class="form-hint">🔒 راجع المعلومات، وبعدها اضغط حفظ لإضافة الحساب إلى دفتر الديون.</div></div>`;
 d.innerHTML=`<form id="debt-wizard-form"><div class="debt-wizard-head"><div><h2>إضافة دين جديد</h2><p class="debt-wizard-caption">${step===1?'الخطوة الأولى: معلومات الشخص':step===2?'الخطوة الثانية: تفاصيل الدين':'الخطوة الثالثة: مراجعة وحفظ'}</p></div><span class="debt-wizard-step">${step} من 3</span></div>
 <div class="debt-wizard-progress">${[1,2,3].map(n=>`<span class="${n<=step?'done':''}"></span>`).join('')}</div>${content}<div class="debt-wizard-error" id="wiz-error"></div>
@@ -518,7 +519,7 @@ form.querySelector('#wiz-next').onclick=()=>{read();const error=form.querySelect
 if(step===2&&w.amount){const n=num(w.amount);if(!(n>=0&&isFinite(n))){error.textContent='المبلغ مو صحيح، تأكد من الرقم';return}}
 if(step<3){w.step++;paint();return}
 const n=w.amount?round(num(w.amount)):0;
-const x={id:uid(),name:w.name,phone:w.phone,dir:S.dir,cur:S.cur,due:w.due,tx:n?[{id:uid(),type:'debt',amount:n,note:w.note,date:day()}]:[]};
+const x={id:uid(),name:w.name,phone:w.phone,dir:S.dir,cur:S.cur,due:w.due,tx:n?[{id:uid(),type:'debt',amount:n,note:w.note,date:w.date||day()}]:[]};
 S.people.push(x);log(x,n?'إضافة حساب بدين '+money(n,x.cur):'إضافة حساب جديد');save();view='person';pid=x.id;d.close();render();if(w.photo)setFace(x.id,w.photo);
 };
 }
