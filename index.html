@@ -1103,5 +1103,39 @@ const r0=render;render=function(){if(view!=='home')$('#app').classList.remove('h
 render();
 })();
 </script>
+<style id="person-lux">
+#app .lux>section,#app .lux .detail-transaction{box-shadow:0 8px 24px #0b3d2b12;border:1px solid #0b3d2b0f}
+#app .lux .detail-profile{background:linear-gradient(160deg,#0f5c43,#06271d);color:#fff;border:1px solid #d9b66a66;border-radius:30px;padding:24px 18px;text-align:center}
+#app .lux .detail-profile *{color:#fff}#app .lux .detail-profile .av{border:3px solid #d9b66a;margin:0 auto 8px;background:#ffffff1a}
+#app .lux .detail-profile .detail-balance{background:#ffffff12;border:0;border-radius:22px;padding:16px;margin-top:14px}
+#app .lux .detail-profile .detail-balance strong{display:block;font-size:36px;color:#f3d590;margin:4px 0}
+#app .lux .detail-profile .detail-progress{background:#fff2}#app .lux .detail-profile .detail-progress i{background:#d9b66a}
+#app .lux .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+#app .lux .quick button{border:1px solid #0b3d2b14;border-radius:20px;background:#fff;color:#0f5c43;padding:12px 2px;font:700 12.5px inherit;box-shadow:0 6px 16px #0b3d2b12}
+#app .lux .quick span{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 6px;border-radius:50%;background:#0f5c430f;font-size:20px}
+#app .lux .quick button:first-child{background:#0f5c43;color:#fff}#app .lux .quick button:first-child span{background:#ffffff22}
+#app .lux .due-card{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:22px}
+#app .lux .due-card .detail-section-title{margin:0;flex:1}#app .lux .due-card small{display:none}
+#app .lux .due-card input{width:150px;height:42px;font-size:14px;margin:0}
+#app .lux .detail-transaction{border-radius:22px;margin-bottom:8px}
+#app .lux .foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#app .lux .foot button{border:1px solid #0f5c4333;border-radius:18px;background:#fff;color:#0f5c43;padding:14px;font:700 14px inherit}
+#app .lux .foot button.danger{color:#b0392b;border-color:#b0392b33}
+@media print{#app .lux .quick,#app .lux .foot{display:none}#app .lux .detail-profile{background:none}#app .lux .detail-profile *{color:#000!important}}
+</style>
+<script>
+// ===== ترتيب فخم لصفحة الحساب =====
+(()=>{
+const p0=V.person;
+V.person=function(){
+  const html=p0.call(V);if(!S.people.some(x=>x.id===pid))return html;
+  const t=document.createElement('template');t.innerHTML=html;const page=t.content.querySelector('.detail-page');page.classList.add('lux');
+  const q=(ic,label,fn)=>`<button onclick="${fn}"><span>${ic}</span>${label}</button>`;
+  page.querySelector('.detail-actions').outerHTML=`<div class="quick noprint">${q('＋','إضافة دين',"txForm('debt')")}${q('💵','تسديد',"txForm('pay')")}${q('💬','تذكير','remind()')}${q('🖨️','كشف PDF','print()')}</div>`;
+  page.querySelector('.detail-tools').outerHTML=`<div class="foot noprint"><button onclick="personForm(pid)">✏️ تعديل المعلومات</button><button class="danger" onclick="delPerson()">🗑️ حذف الاسم</button></div>`;
+  return t.innerHTML};
+render();
+})();
+</script>
 </body>
 </html>
