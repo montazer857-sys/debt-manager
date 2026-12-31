@@ -431,8 +431,8 @@ document.addEventListener('click',e=>{if(e.target.closest('button,label.btn,summ
 // ===== الإشعارات =====
 let prevSeen=0;
 const txTime=t=>parseInt(t.id.slice(0,-4),36)||0;
-const dueList=()=>S.people.filter(p=>late(p)||soon(p)).sort((a,b)=>a.due.localeCompare(b.due));
-const activity=()=>S.people.flatMap(p=>p.tx.map(t=>({p,t}))).sort((a,b)=>txTime(b.t)-txTime(a.t)).slice(0,30);
+const dueList=()=>S.people.filter(p=>(S.kind!=='shop'||p.dir==='in')&&(late(p)||soon(p))).sort((a,b)=>a.due.localeCompare(b.due));
+const activity=()=>S.people.filter(p=>S.kind!=='shop'||p.dir==='in').flatMap(p=>p.tx.map(t=>({p,t}))).sort((a,b)=>txTime(b.t)-txTime(a.t)).slice(0,30);
 const badge=()=>dueList().length+activity().filter(x=>txTime(x.t)>(S.seen||0)).length;
 function openNotes(){prevSeen=S.seen||0;S.seen=Date.now();save();go('notes')}
 const note=(p,icon,title,sub,fresh)=>`<button class="card item ${fresh?'fresh':''}" onclick="go('person','${p.id}')"><div class="row">${face(p.name,p.photo)}<div class="grow"><b>${icon} ${esc(title)}</b><div class="mut">${esc(sub)}</div></div></div></button>`;
@@ -1600,8 +1600,14 @@ render();
 #app .wl>.hm-card{display:flex;flex-direction:column;justify-content:space-between}
 #app .wl>.hm-card>b{font-size:36px;padding:24px 10px}
 </style>
-<style id="dir-phone-layer">#app .sel{display:grid;grid-template-columns:1fr;gap:10px}</style>
+<style id="dir-phone-layer">#app .sel{display:grid;grid-template-columns:1fr;gap:10px}body:not(.personal) #app .seg{display:none}</style>
 <script>
+(()=>{
+// قسم (أطلبهم / أنا مدين) بس للحساب الخاص، المحل يبقى على الي يطلبهم
+const r0=render;
+render=function(){if(S.kind==='shop')S.dir='in';return r0.apply(this,arguments)};
+render();
+})();
 // ===== تغيير رقم هاتف الحساب (نفس الحساب ونفس البيانات) =====
 (()=>{
 window.phoneForm=function(){
