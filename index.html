@@ -562,7 +562,13 @@ function push(){
   for(const id in base.people)if(!now[id])F.deleteDoc(ref('people',id)).catch(bad);
   base.people=now;
   for(const l of S.log)if(l.id&&!base.log[l.id]){base.log[l.id]=1;F.setDoc(ref('log',l.id),{...l}).catch(bad)}
-  if(S.owner!==base.owner||S.shop!==base.shop||S.photo!==(base.photo||'')){base.owner=S.owner;base.shop=S.shop;base.photo=S.photo;F.setDoc(ref('meta','settings'),{owner:S.owner,shop:S.shop,photo:S.photo}).catch(bad)}
+  if(S.owner!==base.owner||S.shop!==base.shop||S.photo!==(base.photo||'')){base.owner=S.owner;base.shop=S.shop;base.photo=S.photo;F.setDoc(ref('meta','settings'),{owner:S.owner,shop:S.shop,photo:S.photo},{merge:true}).catch(bad)}
+  {const patch={},cash={},now=S.cash||{},old=base.cash||{};
+  if((S.kind||'')!==(base.kind||''))patch.kind=S.kind;
+  for(const id in now)if(!old[id])cash[id]=now[id];
+  for(const id in old)if(!now[id])cash[id]=F.deleteField();
+  if(Object.keys(cash).length)patch.cash=cash;
+  if(Object.keys(patch).length){base.kind=S.kind;base.cash={...now};F.setDoc(ref('meta','settings'),patch,{merge:true}).catch(bad)}}
   saveBase();
 }
 function pushImage(id,data){if(live)F.setDoc(ref('images',id),{data}).catch(bad)}
@@ -573,7 +579,7 @@ function apply(){
   if(people){S.people=people.map(([id,d])=>({id,name:d.name,phone:d.phone||'',photo:d.photo||'',dir:d.dir,cur:d.cur,due:d.due||'',tx:Object.values(d.tx||{}).sort((a,b)=>a.id.localeCompare(b.id))}));
     base.people=Object.fromEntries(S.people.map(p=>[p.id,pack(p)]))}
   if(log){S.log=log;for(const l of log)base.log[l.id]=1}
-  if(settings){S.owner=base.owner=settings.owner;S.shop=base.shop=settings.shop;S.photo=base.photo=settings.photo||''}
+  if(settings){S.owner=base.owner=settings.owner;S.shop=base.shop=settings.shop;S.photo=base.photo=settings.photo||'';S.kind=base.kind=settings.kind||'';S.cash=settings.cash||{};base.cash={...S.cash}}
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   saveBase();refresh();
 }
@@ -1131,9 +1137,63 @@ V.person=function(){
   const html=p0.call(V);if(!S.people.some(x=>x.id===pid))return html;
   const t=document.createElement('template');t.innerHTML=html;const page=t.content.querySelector('.detail-page');page.classList.add('lux');
   const q=(ic,label,fn)=>`<button onclick="${fn}"><span>${ic}</span>${label}</button>`;
-  page.querySelector('.detail-actions').outerHTML=`<div class="quick noprint">${q('＋','إضافة دين',"txForm('debt')")}${q('💵','تسديد',"txForm('pay')")}${q('💬','تذكير','remind()')}${q('🖨️','كشف PDF','print()')}</div>`;
+  page.querySelector('.detail-actions').outerHTML=`<div class="quick noprint">${q('＋','إضافة دين',"txForm('debt')")}${q('💵','تسديد',"txForm('pay')")}${q('💬','تذكير','remind()')}${q('📤','إرسال الكشف','shareStatement()')}</div>`;
   page.querySelector('.detail-tools').outerHTML=`<div class="foot noprint"><button onclick="personForm(pid)">✏️ تعديل المعلومات</button><button class="danger" onclick="delPerson()">🗑️ حذف الاسم</button></div>`;
   return t.innerHTML};
+render();
+})();
+</script>
+<script>
+// ===== إرسال كشف الحساب كرسالة =====
+window.shareStatement=function(){
+  const p=S.people.find(x=>x.id===pid);if(!p)return;
+  const lines=[...p.tx].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>`${t.date} | ${t.type==='pay'?'تسديد':'دين'} ${money(t.amount,p.cur)}${t.note?' | '+t.note:''}`);
+  const text=[`كشف حساب: ${p.name}`,'',...lines,'',`مجموع الدين: ${money(sum(p,'debt'),p.cur)}`,`مجموع التسديد: ${money(sum(p,'pay'),p.cur)}`,`الباقي: ${money(rest(p),p.cur)}`].join('\n');
+  const wa=()=>{location.href='https://wa.me/?text='+encodeURIComponent(text)};
+  if(navigator.share)navigator.share({text}).catch(e=>{if(e.name!=='AbortError')wa()});else wa();
+};
+</script>
+<style id="shop-layer">
+body.personal .sel select:first-child{display:none}
+#app .kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#app .kinds button,#app .cash button{border:2px solid #16845f33;border-radius:18px;background:none;color:inherit;font:700 15px inherit;padding:14px 6px}
+#app .kinds button.on{background:#16845f;color:#fff;border-color:#16845f}
+#app .cash{border:1px solid #16845f33;border-radius:24px;padding:16px;margin:14px 0}
+#app .cash .two3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:12px 0;gap:6px}#app .cash .two3 b{display:block;font-size:16px}
+#app .cash .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#app .days{display:flex;gap:6px;align-items:flex-end;height:120px;margin:14px 0}
+#app .days div{flex:1;text-align:center;font-size:10px}#app .days span{display:flex;gap:2px;align-items:flex-end;justify-content:center;height:96px}
+#app .days i{width:8px;border-radius:4px 4px 0 0;background:#16845f}#app .days i+i{background:#d64535}
+</style>
+<script>
+// ===== نوع الحساب: محل (صادر ووارد) أو شخصي (مديونين فقط) =====
+(()=>{
+const entries=()=>Object.values(S.cash||{}).filter(x=>x.cur===S.cur).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+const weekStart=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-(x.getDay()+1)%7);return day(x)}; // الأسبوع يبدي السبت
+const add=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return day(x)};
+const total=(a,t)=>round(a.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0));
+const week=s=>entries().filter(x=>weekStart(x.date)===s);
+const summary=a=>`<div class="two3"><div>وارد<b class="grn">${money(total(a,'in'))}</b></div><div>صادر<b class="red">${money(total(a,'out'))}</b></div><div>الصافي<b>${money(round(total(a,'in')-total(a,'out')))}</b></div></div>`;
+const btns=`<div class="btns"><button onclick="cashForm('in')">⬇️ إضافة وارد</button><button onclick="cashForm('out')">⬆️ إضافة صادر</button></div>`;
+window.setKind=k=>{S.kind=k;if(k==='personal')S.dir='in';save();render()};
+window.cashForm=type=>modal(`<h2>${type==='in'?'وارد':'صادر'}</h2><label>المبلغ</label><input name="amount" inputmode="decimal" required><label>ملاحظة</label><input name="note"><label>التاريخ</label><input name="date" type="date" required value="${day()}">${err}`,v=>{
+  const n=num(v.amount);if(!(n>0))return fail('اكتب مبلغ صحيح');const id=uid();S.cash={...S.cash,[id]:{id,type,amount:round(n),note:v.note,date:v.date,cur:S.cur}};save()});
+window.delCash=id=>modal('<h2>تحذف هاي الحركة؟</h2>',()=>{const c={...S.cash};delete c[id];S.cash=c;save()},'حذف');
+V.cash=()=>{
+  const start=weekStart(day()),w=week(start),names=['سبت','أحد','اثنين','ثلاثا','أربعا','خميس','جمعة'];
+  const rows=names.map((n,i)=>{const a=w.filter(x=>x.date===add(start,i));return{n,in:total(a,'in'),out:total(a,'out')}}),max=Math.max(1,...rows.flatMap(r=>[r.in,r.out]));
+  const older=[...new Set(entries().map(x=>weekStart(x.date)))].filter(s=>s!==start).slice(0,8);
+  return `<button class="btn w" onclick="go('home')">→ رجوع</button><div class="cash"><b>هذا الأسبوع (من ${start})</b>${summary(w)}<div class="days">${rows.map(r=>`<div><span><i style="height:${r.in/max*96}px"></i><i style="height:${r.out/max*96}px"></i></span>${r.n}</div>`).join('')}</div>${btns}</div>
+${older.length?'<h2>الأسابيع السابقة</h2>'+older.map(s=>`<div class="cash"><b>أسبوع ${s}</b>${summary(week(s))}</div>`).join(''):''}
+<h2>كل الحركات</h2>${entries().map(x=>`<div class="card row"><div class="grow"><b>${esc(x.note||(x.type==='in'?'وارد':'صادر'))}</b><div class="mut">${esc(x.date)}</div></div><b class="${x.type==='in'?'grn':'red'}">${x.type==='in'?'+':'−'} ${money(x.amount)}</b><button class="hm-ic" aria-label="حذف" onclick="delCash('${esc(x.id)}')">🗑️</button></div>`).join('')||'<div class="card center mut">ماكو حركات بعد</div>'}`};
+const home0=V.home;
+V.home=function(){let out=home0.call(V);if(S.kind!=='shop')return out;
+  const card=`<div class="cash"><b>🏪 صندوق المحل · هذا الأسبوع</b>${summary(week(weekStart(day())))}${btns}<button style="width:100%;margin-top:8px" onclick="go('cash')">📊 التقرير الأسبوعي</button></div>`;
+  return out.replace('<div class="hm-acts">',card+'<div class="hm-acts">')};
+const me0=V.me;
+V.me=function(){const b=(k,l)=>`<button class="${S.kind===k?'on':''}" onclick="setKind('${k}')">${l}</button>`;
+  return `<div class="card"><b>⚙️ نوع الحساب</b><div class="kinds">${b('shop','🏪 محل')}${b('personal','👤 خاص بي')}</div><div class="mut" style="margin-top:8px">محل: ديون مع صادر ووارد. خاص بي: المديونين فقط.</div></div>`+me0.call(V)};
+const r0=render;render=function(){const solo=S.kind==='personal';document.body.classList.toggle('personal',solo);if(solo)S.dir='in';if(view==='cash'&&S.kind!=='shop')view='home';return r0.apply(this,arguments)};
 render();
 })();
 </script>
