@@ -1298,8 +1298,8 @@ render();
 (()=>{
 const KEY2='debtbook-newkind';let picked='';
 const pending=()=>{try{return JSON.parse(localStorage.getItem(KEY2))}catch(e){return null}};
-const applyKind=()=>{const n=pending();if(!n||!live||user?.email!==n.id)return false;try{localStorage.removeItem(KEY2)}catch(e){}S.kind=n.kind;save();return true};
-window.newAccountKind=id=>{const kind=picked||'personal';picked='';S.kind=kind;try{localStorage.setItem(KEY2,JSON.stringify({id,kind}))}catch(e){}save();render()};
+const applyKind=()=>{const n=pending();if(!n||!live||user?.email!==n.id)return false;try{localStorage.removeItem(KEY2)}catch(e){}Object.assign(S,n.names||{},{kind:n.kind});save();return true};
+window.newAccountKind=id=>{const kind=picked||'personal';picked='';const names=window.newNames||{};Object.assign(S,names,{kind});try{localStorage.setItem(KEY2,JSON.stringify({id,kind,names}))}catch(e){}save();render()};
 const draw0=drawGate;
 drawGate=function(){draw0();const go=$('#gate .btn.go');if(!creating||!go)return;
   go.insertAdjacentHTML('beforebegin',`<div class="pick"><b>شنو نوع حسابك؟</b><div>${[['personal','👤','ديون خاصة','المديونين فقط'],['shop','🏪','محل','ديون + صادر ووارد']].map(([k,i,t,s])=>`<button type="button" data-k="${k}" class="${picked===k?'on':''}" aria-pressed="${picked===k}"><span>${i}</span>${t}<small>${s}</small></button>`).join('')}</div><p role="alert"></p></div>`);
@@ -1313,7 +1313,7 @@ if(document.body.classList.contains('gated'))drawGate();render();
 <style id="stage-layer">
 #gate form{padding-top:clamp(16px,6vh,56px);padding-bottom:70px}
 #gate .stage{position:relative;z-index:2;width:170px;margin:8px auto -20px}#gate .stage #bear{display:block;width:170px;height:170px;margin:0 auto;rotate:0deg;transition:rotate .15s}
-#gate .say{position:absolute;top:22px;right:calc(100% - 52px);width:max-content;max-width:118px;background:#fff;color:#14503a;border:2px solid #16845f44;border-radius:16px 16px 4px 16px;padding:6px 10px;font:700 12.5px inherit;box-shadow:0 6px 16px #0b3d2b1f;pointer-events:none;z-index:3}
+#gate .say{position:absolute;top:2px;right:calc(100% - 26px);width:max-content;max-width:100px;background:#fff;color:#14503a;border:2px solid #16845f44;border-radius:16px 16px 4px 16px;padding:6px 10px;font-weight:700;font-size:11.5px;box-shadow:0 6px 16px #0b3d2b1f;pointer-events:none;z-index:3}
 #gate .say.pop{animation:b-pop .4s cubic-bezier(.2,1.7,.4,1)}
 #gate .thumb{position:absolute;left:-14px;bottom:22px;font-size:40px;opacity:0;transform:scale(.2);transition:.35s cubic-bezier(.2,1.8,.4,1)}#gate .stage.done .thumb{opacity:1;transform:none}
 #gate .hand{position:absolute;top:-11px;width:30px;height:23px;border-radius:14px 14px 16px 16px;background:repeating-linear-gradient(90deg,transparent 0 8px,#8f5a30 8px 9.5px) 2px 100%/27px 9px no-repeat,#c98a55;border:2px solid #8f5a30;z-index:3;pointer-events:none}
@@ -1323,7 +1323,7 @@ if(document.body.classList.contains('gated'))drawGate();render();
 @keyframes s-shine{60%,100%{left:120%}}
 #gate form.enter>*{animation:s-up .5s both;animation-delay:calc(var(--i)*.09s)}#gate form.enter .stage{animation:s-drop .8s .1s both cubic-bezier(.3,1.5,.5,1)}
 @keyframes s-up{from{opacity:0;transform:translateY(28px)}}@keyframes s-drop{from{opacity:0;transform:translateY(-55vh)}}
-#gate .waves{position:fixed;left:0;right:0;bottom:0;height:70px;pointer-events:none;overflow:hidden;z-index:0}
+#gate .waves{position:fixed;left:0;right:0;bottom:0;height:70px;pointer-events:none;overflow:hidden;z-index:-1}
 #gate .waves svg{position:absolute;left:0;bottom:0;width:200%;height:100%;animation:s-wave 9s linear infinite}#gate .waves svg+svg{animation-duration:14s;opacity:.6}
 @keyframes s-wave{to{transform:translateX(-50%)}}
 #bk{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none;animation:s-fade .4s 1.45s forwards}
@@ -1357,7 +1357,7 @@ drawGate=function(){draw0();const bear=q('#bear'),phone=q('#phone');if(!bear||!p
   say(idle());state();if(!$('#intro'))enter()};
 g.addEventListener('input',e=>{const ok=state(),b=q('#bear');if(!b)return;
   if(e.target.id==='phone'){const n=digits(e.target.value).replace(/\D/g,'').length;b.style.rotate=(n%2?5:-5)+'deg';setTimeout(()=>b.style.rotate='0deg',150);say(ok?'الرقم تمام 👍':'دا أعد وياك… '+n)}
-  else say(e.target.type==='password'?'غمضت عيوني 🙈':'دا أباوع شوية 👀')});
+  else if(e.target.id.startsWith('pass'))say(e.target.type==='password'?'غمضت عيوني 🙈':'دا أباوع شوية 👀')});
 g.addEventListener('focusin',e=>{if(e.target.id?.startsWith('pass'))say(e.target.type==='password'?'غمضت عيوني 🙈':'دا أباوع شوية 👀');state()});
 g.addEventListener('focusout',()=>setTimeout(state,0));
 g.addEventListener('click',e=>{if(e.target.closest('.eye'))say(q('#bear').classList.contains('peek')?'دا أباوع شوية 👀':'غمضت عيوني 🙈')});
@@ -1371,5 +1371,30 @@ const intro=$('#intro');if(intro){let done=false;const once=()=>{if(!done){done=
 if(document.body.classList.contains('gated'))drawGate();
 })();
 </script>
+<script>
+// ===== الاسم واسم المحل وقت التسجيل =====
+(()=>{
+const g=$('#gate'),q=s=>g.querySelector(s);
+const field=(id,label,auto)=>{const f=document.createElement('div');f.className='f';f.innerHTML=`<label for="${id}">${label}</label><div class="box"><input id="${id}" maxlength="40" autocomplete="${auto}" enterkeyhint="next"></div><div class="err" role="alert"></div>`;
+  const i=f.querySelector('input');i.onfocus=()=>f.classList.add('up');i.onblur=()=>f.classList.toggle('up',!!i.value);i.oninput=()=>{f.classList.add('up');f.classList.remove('bad');f.querySelector('.err').textContent=''};return f};
+const shopShow=()=>{const s=q('#shopname');if(s)s.closest('.f').hidden=q('.pick button.on')?.dataset.k!=='shop'};
+const draw0=drawGate;
+drawGate=function(){draw0();const phone=q('#phone'),pick=q('.pick');if(!creating||!phone||!pick)return;
+  const name=field('myname','اسمك','name'),shop=field('shopname','اسم المحل','organization'),pf=phone.closest('.f');
+  pf.before(name);name.querySelector('.box').append(...g.querySelectorAll('.hand'));
+  q('.dots').after(pick,shop);shopShow();pick.addEventListener('click',shopShow);
+  [...q('form').children].forEach((c,i)=>c.style.setProperty('--i',i))};
+const bad=(id,msg)=>{const f=q('#'+id).closest('.f');f.classList.remove('bad');void f.offsetWidth;f.classList.add('bad');f.querySelector('.err').textContent=msg;f.scrollIntoView({block:'center'})};
+const sign0=sign;
+sign=function(create){const n=q('#myname');
+  if(create&&n){const name=n.value.trim(),kind=q('.pick button.on')?.dataset.k,shop=q('#shopname').value.trim();
+    if(!name)return bad('myname','اكتب اسمك');
+    if(kind==='shop'&&!shop)return bad('shopname','اكتب اسم المحل');
+    window.newNames={owner:name,shop:kind==='shop'?shop:name}}
+  sign0(create)};
+if(document.body.classList.contains('gated'))drawGate();
+})();
+</script>
+<style>#gate .f[hidden]{display:none}#gate .f #myname,#gate .f #shopname{text-align:right}</style>
 </body>
 </html>
