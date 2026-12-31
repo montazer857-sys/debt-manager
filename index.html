@@ -391,7 +391,7 @@ const soon=p=>rest(p)>0&&p.due&&p.due>=day()&&p.due<=day(new Date(Date.now()+(S.
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ ما انحفظ! تخزين المتصفح مقفول أو ممتلئ')}push()}
 const log=(p,text)=>{S.log.unshift({id:uid(),ts:Date.now(),at:new Date().toLocaleString('en-GB'),pid:p.id,name:p.name,text})};
 const desc=(t,c)=>`${t.type==='pay'?'تسديد':'دين'} ${money(t.amount,c)} (${t.date}${t.note?'، '+t.note:''})`;
-const history=a=>a.length?`<button class="btn w noprint" style="margin-bottom:10px" onclick="openLog(pid)">🕘 سجل التعديلات (${a.length})</button>`:'';
+const history=a=>a.length?`<button class="btn w noprint" style="margin-bottom:10px" onclick="openLog(pid)">${icon('history')} سجل التعديلات (${a.length})</button>`:'';
 // الصور تنحفظ بـ IndexedDB لأن مساحتها أكبر
 const idb=new Promise((ok,no)=>{const r=indexedDB.open('debtbook',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=async(mode,fn)=>{const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('img',mode),r=fn(t.objectStore('img'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
@@ -480,8 +480,7 @@ function fill(){const r=$('#res');if(!r)return;let a=list().filter(p=>(p.name+' 
 if(flt==='open')a=a.filter(p=>rest(p)>0);if(flt==='late')a=a.filter(late);if(flt==='soon')a=a.filter(soon);
 if(flt==='today')a=a.filter(p=>p.tx.some(t=>t.type==='pay'&&t.date===day()));r.innerHTML=items(byRest(a))}
 function render(){$('#app').innerHTML=V[view]();if(view==='people')fill();
-const b=(v,i,l)=>`<button class="${view===v?'on':''}" onclick="flt='';q='';go('${v}')"><span>${i}</span>${l}</button>`;
-$('#nav').innerHTML=b('home','🏠','الرئيسية')+b('people','👥',S.dir==='in'?'المديونين':'الدائنين')+`<button class="plus" aria-label="إضافة" onclick="personForm()">＋</button>`+b('reports','📊','التقارير')+b('me','👤','حسابي')}
+const b=(v,i,l)=>`<button class="${view===v?'on':''}" onclick="flt='';q='';go('${v}')"><span class="nav-icon">${icon(i)}</span><span class="nav-label">${l}</span></button>`;$('#nav').innerHTML=b('home','home','الرئيسية')+b('people','people',S.dir==='in'?'المديونين':'الدائنين')+`<button class="plus" aria-label="إضافة" onclick="personForm()">＋</button>`+b('reports','cash',S.kind==='shop'?'صادر ووارد':'التقارير')+b('me','user','حسابي')}
 
 function modal(html,ok,label='حفظ'){const d=$('#dlg');d.className=html.includes('person-form')?'person-dialog':'';d.innerHTML=`<form>${html}<div class="two"><button class="btn">${label}</button><button type="button" class="btn w" onclick="dlg.close()">إلغاء</button></div></form>`;
 d.querySelector('form').onsubmit=e=>{e.preventDefault();if(ok(Object.fromEntries(new FormData(e.target)))!==false){d.close();render()}};d.showModal()}
@@ -737,7 +736,7 @@ ${group('الإعدادات',rowB('sound','#8b5cf6','صوت النقرة','toggl
 +(S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#0ea5b7','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''))}
 ${group('البيانات',rowB('down','#23417a','حفظ نسخة احتياطية','backup()')
 +`<label class="li">${tileI('up','#64748b')}<span class="grow">استرجاع نسخة</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`)}
-<div class="group" style="margin-top:18px">${rowB('sheet','#475569','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}${rowB('more','#23417a','إعدادات إضافية',"go('more')")}</div>
+<div class="group" style="margin-top:18px">${rowB('history','#475569','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}${rowB('more','#23417a','إعدادات إضافية',"go('more')")}</div>
 ${user?`<div class="group">${rowB('out','#d9483b','<b style="color:var(--red)">تسجيل الخروج</b>','logout()','')}</div>`:''}
 <p class="by">دفتر الديون<br><small>إصدار : منتظر سلام</small></p>`};
 
@@ -966,6 +965,23 @@ gate=function(show){const was=document.body.classList.contains('gated');gate0(sh
   $('#welcome')?.remove();const w=document.createElement('div');w.id='welcome';w.innerHTML=loader()+'<h2>أهلاً بك في دفتر الديون</h2>';document.body.append(w);
   setTimeout(()=>{w.classList.add('bye');setTimeout(()=>{w.remove();last=null;render()},400)},1600)};
 
+// صفحة حسابي الرئيسية: أقسام مختصرة تفتح صفحات فرعية مستقلة
+const accountProfile=()=>`<div class="profile">${face(S.owner,S.photo,'big')}<h2>${esc(S.owner||'حسابي')}</h2><div class="pill">${S.kind==='shop'?'محل':'خاص بي'}</div></div>`;
+const accountCard=(ic,title,sub,target)=>`<button class="account-entry" onclick="go('${target}')"><span class="account-entry-icon">${icon(ic)}</span><span class="account-entry-copy"><b>${title}</b><small>${sub}</small></span><span class="account-entry-arrow">‹</span></button>`;
+V.me=()=>`${accountProfile()}<h3 class="sec">إدارة الحساب</h3><div class="account-menu">
+${accountCard('user','معلومات الحساب','الاسم، اسم المحل، كلمة السر','account-info')}
+${accountCard('more','إعدادات الحساب','نوع الحساب، المظهر، الحماية والصوت','account-settings')}
+${accountCard('sheet','إدارة البيانات','نسخ احتياطي، استرجاع وسجل التعديلات','account-data')}
+${accountCard('face','معلومات التطبيق','حول التطبيق والإصدار والتواصل','account-about')}
+</div>${user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">تسجيل الخروج</b>','logout()','')}</div>`:''}<p class="by">دفتر الديون<br><small>إصدار : منتظر سلام</small></p>`;
+V['account-info']=()=>`${back("go('me')")}<h1 class="title">معلومات الحساب</h1><p class="mut">إدارة المعلومات الأساسية للحساب.</p><div class="group">${rowB('user','#16845f','تعديل الاسم',"editField('owner','الاسم')",`<span class="val">${esc(S.owner)}</span><span class="chev">‹</span>`)}${rowB('shop','#16845f','تعديل اسم المحل',"editField('shop','اسم المحل')",`<span class="val">${esc(S.shop)}</span><span class="chev">‹</span>`)}${user?rowB('lock','#16845f','تغيير كلمة السر','passForm()'):''}</div>`;
+V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${theme.dark?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}</div>`;
+let accountKindChoice=S.kind||'personal';
+window.pickAccountKind=k=>{accountKindChoice=k;render()};
+window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;if(next==='personal')S.dir='in';save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
+V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>المديونين فقط</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
+V['account-data']=()=>`${back("go('me')")}<h1 class="title">إدارة البيانات</h1><p class="mut">احتفظ بنسخة من بياناتك وراجع التغييرات.</p><div class="group">${rowB('down','#16845f','حفظ نسخة احتياطية','backup()')}${`<label class="li">${tileI('up')}<span class="grow">استرجاع نسخة احتياطية</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`}${rowB('history','#16845f','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}</div>`;
+V['account-about']=()=>`${back("go('me')")}<h1 class="title">معلومات التطبيق</h1><div class="group">${rowB('user','#16845f','حول التطبيق',"modal('<h2>دفتر الديون</h2><p>تطبيق لتنظيم الديون والحسابات.</p>')")}${rowB('more','#16845f','إصدار التطبيق','notify(\'إصدار : منتظر سلام\')',`<span class="val">1.0.0</span>`)}${rowB('out','#16845f','التواصل مع المطور',"modal('<h2>التواصل مع المطور</h2><p>أضف وسيلة التواصل هنا.</p>')")}</div>`;
 render();
 })();
 </script>
@@ -1155,8 +1171,25 @@ V.home=function(){
 <h2>⏰ ${mine?'لازم تطالبهم':'لازم تسددلهم'}</h2>${due.length?due.map(p=>`<div class="hm-row">${who(p,`<span class="${late(p)?'red':''}">${late(p)?'متأخر '+days(p)+' يوم':'موعده '+esc(p.due)}</span> · ${m(rest(p),p.cur)}`)}<button class="hm-wa" onclick="hmWa('${p.id}')">واتساب</button></div>`).join(''):'<div class="card center mut">ماكو متأخرين ولا مواعيد قريبة 👌</div>'}
 <h2>🧾 آخر الحركات</h2>${last.length?last.map(({p,x})=>`<div class="hm-row">${who(p,esc(x.date))}<b class="${x.type==='pay'?'grn':'red'}">${x.type==='pay'?'تسديد':'دين'} ${m(Number(x.amount),p.cur)}</b></div>`).join(''):'<div class="card center mut">ماكو حركات بعد. دوس «دين جديد»</div>'}`};
 const r0=render;render=function(){if(view!=='home')$('#app').classList.remove('hide-money');const res=r0.apply(this,arguments);
-  if(S.kind==='shop'){const n=$('#nav').children[3];if(n){n.innerHTML='<span>💰</span>صادر ووارد';n.setAttribute('onclick',"go('cash')");n.classList.toggle('on',view==='cash')}}
+  if(S.kind==='shop'){const n=$('#nav').children[3];if(n){n.innerHTML='<span class="nav-icon">'+icon('cash')+'</span><span class="nav-label">صادر ووارد</span>';n.setAttribute('onclick',"go('cash')");n.classList.toggle('on',view==='cash')}}
   return res};
+// صفحة حسابي الرئيسية: أقسام مختصرة تفتح صفحات فرعية مستقلة
+const accountProfile=()=>`<div class="profile">${face(S.owner,S.photo,'big')}<h2>${esc(S.owner||'حسابي')}</h2><div class="pill">${S.kind==='shop'?'محل':'خاص بي'}</div></div>`;
+const accountCard=(ic,title,sub,target)=>`<button class="account-entry" onclick="go('${target}')"><span class="account-entry-icon">${icon(ic)}</span><span class="account-entry-copy"><b>${title}</b><small>${sub}</small></span><span class="account-entry-arrow">‹</span></button>`;
+V.me=()=>`${accountProfile()}<h3 class="sec">إدارة الحساب</h3><div class="account-menu">
+${accountCard('user','معلومات الحساب','الاسم، اسم المحل، كلمة السر','account-info')}
+${accountCard('more','إعدادات الحساب','نوع الحساب، المظهر، الحماية والصوت','account-settings')}
+${accountCard('sheet','إدارة البيانات','نسخ احتياطي، استرجاع وسجل التعديلات','account-data')}
+${accountCard('face','معلومات التطبيق','حول التطبيق والإصدار والتواصل','account-about')}
+</div>${user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">تسجيل الخروج</b>','logout()','')}</div>`:''}<p class="by">دفتر الديون<br><small>إصدار : منتظر سلام</small></p>`;
+V['account-info']=()=>`${back("go('me')")}<h1 class="title">معلومات الحساب</h1><p class="mut">إدارة المعلومات الأساسية للحساب.</p><div class="group">${rowB('user','#16845f','تعديل الاسم',"editField('owner','الاسم')",`<span class="val">${esc(S.owner)}</span><span class="chev">‹</span>`)}${rowB('shop','#16845f','تعديل اسم المحل',"editField('shop','اسم المحل')",`<span class="val">${esc(S.shop)}</span><span class="chev">‹</span>`)}${user?rowB('lock','#16845f','تغيير كلمة السر','passForm()'):''}</div>`;
+V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${theme.dark?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}</div>`;
+let accountKindChoice=S.kind||'personal';
+window.pickAccountKind=k=>{accountKindChoice=k;render()};
+window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;if(next==='personal')S.dir='in';save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
+V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>المديونين فقط</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
+V['account-data']=()=>`${back("go('me')")}<h1 class="title">إدارة البيانات</h1><p class="mut">احتفظ بنسخة من بياناتك وراجع التغييرات.</p><div class="group">${rowB('down','#16845f','حفظ نسخة احتياطية','backup()')}${`<label class="li">${tileI('up')}<span class="grow">استرجاع نسخة احتياطية</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`}${rowB('history','#16845f','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}</div>`;
+V['account-about']=()=>`${back("go('me')")}<h1 class="title">معلومات التطبيق</h1><div class="group">${rowB('user','#16845f','حول التطبيق',"modal('<h2>دفتر الديون</h2><p>تطبيق لتنظيم الديون والحسابات.</p>')")}${rowB('more','#16845f','إصدار التطبيق','notify(\'إصدار : منتظر سلام\')',`<span class="val">1.0.0</span>`)}${rowB('out','#16845f','التواصل مع المطور',"modal('<h2>التواصل مع المطور</h2><p>أضف وسيلة التواصل هنا.</p>')")}</div>`;
 render();
 })();
 </script>
@@ -1191,6 +1224,23 @@ V.person=function(){
   page.querySelector('.detail-actions').outerHTML=`<div class="quick noprint">${q('＋','إضافة دين',"txForm('debt')")}${q('💵','تسديد',"txForm('pay')")}${q('💬','تذكير','remind()')}${q('📤','إرسال الكشف','shareStatement()')}</div>`;
   page.querySelector('.detail-tools').outerHTML=`<div class="foot noprint"><button onclick="personForm(pid)">✏️ تعديل المعلومات</button><button class="danger" onclick="delPerson()">🗑️ حذف الاسم</button></div>`;
   return t.innerHTML};
+// صفحة حسابي الرئيسية: أقسام مختصرة تفتح صفحات فرعية مستقلة
+const accountProfile=()=>`<div class="profile">${face(S.owner,S.photo,'big')}<h2>${esc(S.owner||'حسابي')}</h2><div class="pill">${S.kind==='shop'?'محل':'خاص بي'}</div></div>`;
+const accountCard=(ic,title,sub,target)=>`<button class="account-entry" onclick="go('${target}')"><span class="account-entry-icon">${icon(ic)}</span><span class="account-entry-copy"><b>${title}</b><small>${sub}</small></span><span class="account-entry-arrow">‹</span></button>`;
+V.me=()=>`${accountProfile()}<h3 class="sec">إدارة الحساب</h3><div class="account-menu">
+${accountCard('user','معلومات الحساب','الاسم، اسم المحل، كلمة السر','account-info')}
+${accountCard('more','إعدادات الحساب','نوع الحساب، المظهر، الحماية والصوت','account-settings')}
+${accountCard('sheet','إدارة البيانات','نسخ احتياطي، استرجاع وسجل التعديلات','account-data')}
+${accountCard('face','معلومات التطبيق','حول التطبيق والإصدار والتواصل','account-about')}
+</div>${user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">تسجيل الخروج</b>','logout()','')}</div>`:''}<p class="by">دفتر الديون<br><small>إصدار : منتظر سلام</small></p>`;
+V['account-info']=()=>`${back("go('me')")}<h1 class="title">معلومات الحساب</h1><p class="mut">إدارة المعلومات الأساسية للحساب.</p><div class="group">${rowB('user','#16845f','تعديل الاسم',"editField('owner','الاسم')",`<span class="val">${esc(S.owner)}</span><span class="chev">‹</span>`)}${rowB('shop','#16845f','تعديل اسم المحل',"editField('shop','اسم المحل')",`<span class="val">${esc(S.shop)}</span><span class="chev">‹</span>`)}${user?rowB('lock','#16845f','تغيير كلمة السر','passForm()'):''}</div>`;
+V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${theme.dark?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}</div>`;
+let accountKindChoice=S.kind||'personal';
+window.pickAccountKind=k=>{accountKindChoice=k;render()};
+window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;if(next==='personal')S.dir='in';save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
+V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>المديونين فقط</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
+V['account-data']=()=>`${back("go('me')")}<h1 class="title">إدارة البيانات</h1><p class="mut">احتفظ بنسخة من بياناتك وراجع التغييرات.</p><div class="group">${rowB('down','#16845f','حفظ نسخة احتياطية','backup()')}${`<label class="li">${tileI('up')}<span class="grow">استرجاع نسخة احتياطية</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`}${rowB('history','#16845f','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}</div>`;
+V['account-about']=()=>`${back("go('me')")}<h1 class="title">معلومات التطبيق</h1><div class="group">${rowB('user','#16845f','حول التطبيق',"modal('<h2>دفتر الديون</h2><p>تطبيق لتنظيم الديون والحسابات.</p>')")}${rowB('more','#16845f','إصدار التطبيق','notify(\'إصدار : منتظر سلام\')',`<span class="val">1.0.0</span>`)}${rowB('out','#16845f','التواصل مع المطور',"modal('<h2>التواصل مع المطور</h2><p>أضف وسيلة التواصل هنا.</p>')")}</div>`;
 render();
 })();
 </script>
@@ -1267,8 +1317,25 @@ V.cash=()=>{
 ${older.length?`<section class="cx-card"><h3>الأسابيع السابقة</h3>${older.map(s=>{const o=week(s),i=total(o,'in'),u=total(o,'out');return `<div class="cx-ln"><div><b>أسبوع ${s}</b><small>وارد ${money(i)} · صادر ${money(u)}</small></div><b>${money(round(i-u))}</b></div>`}).join('')}</section>`:''}
 <button class="btn w" onclick="go('reports')">📊 تقارير الديون</button></div>`};
 const r0=render;render=function(){const solo=S.kind!=='shop';document.body.classList.toggle('personal',solo);if(solo)S.dir='in';if(view==='cash'&&S.kind!=='shop')view='home';const res=r0.apply(this,arguments);
-  if(S.kind==='shop'){const n=$('#nav').children[3];if(n){n.innerHTML='<span>💰</span>صادر ووارد';n.setAttribute('onclick',"go('cash')");n.classList.toggle('on',view==='cash')}}
+  if(S.kind==='shop'){const n=$('#nav').children[3];if(n){n.innerHTML='<span class="nav-icon">'+icon('cash')+'</span><span class="nav-label">صادر ووارد</span>';n.setAttribute('onclick',"go('cash')");n.classList.toggle('on',view==='cash')}}
   return res};
+// صفحة حسابي الرئيسية: أقسام مختصرة تفتح صفحات فرعية مستقلة
+const accountProfile=()=>`<div class="profile">${face(S.owner,S.photo,'big')}<h2>${esc(S.owner||'حسابي')}</h2><div class="pill">${S.kind==='shop'?'محل':'خاص بي'}</div></div>`;
+const accountCard=(ic,title,sub,target)=>`<button class="account-entry" onclick="go('${target}')"><span class="account-entry-icon">${icon(ic)}</span><span class="account-entry-copy"><b>${title}</b><small>${sub}</small></span><span class="account-entry-arrow">‹</span></button>`;
+V.me=()=>`${accountProfile()}<h3 class="sec">إدارة الحساب</h3><div class="account-menu">
+${accountCard('user','معلومات الحساب','الاسم، اسم المحل، كلمة السر','account-info')}
+${accountCard('more','إعدادات الحساب','نوع الحساب، المظهر، الحماية والصوت','account-settings')}
+${accountCard('sheet','إدارة البيانات','نسخ احتياطي، استرجاع وسجل التعديلات','account-data')}
+${accountCard('face','معلومات التطبيق','حول التطبيق والإصدار والتواصل','account-about')}
+</div>${user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">تسجيل الخروج</b>','logout()','')}</div>`:''}<p class="by">دفتر الديون<br><small>إصدار : منتظر سلام</small></p>`;
+V['account-info']=()=>`${back("go('me')")}<h1 class="title">معلومات الحساب</h1><p class="mut">إدارة المعلومات الأساسية للحساب.</p><div class="group">${rowB('user','#16845f','تعديل الاسم',"editField('owner','الاسم')",`<span class="val">${esc(S.owner)}</span><span class="chev">‹</span>`)}${rowB('shop','#16845f','تعديل اسم المحل',"editField('shop','اسم المحل')",`<span class="val">${esc(S.shop)}</span><span class="chev">‹</span>`)}${user?rowB('lock','#16845f','تغيير كلمة السر','passForm()'):''}</div>`;
+V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${theme.dark?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}</div>`;
+let accountKindChoice=S.kind||'personal';
+window.pickAccountKind=k=>{accountKindChoice=k;render()};
+window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;if(next==='personal')S.dir='in';save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
+V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>المديونين فقط</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
+V['account-data']=()=>`${back("go('me')")}<h1 class="title">إدارة البيانات</h1><p class="mut">احتفظ بنسخة من بياناتك وراجع التغييرات.</p><div class="group">${rowB('down','#16845f','حفظ نسخة احتياطية','backup()')}${`<label class="li">${tileI('up')}<span class="grow">استرجاع نسخة احتياطية</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`}${rowB('history','#16845f','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}</div>`;
+V['account-about']=()=>`${back("go('me')")}<h1 class="title">معلومات التطبيق</h1><div class="group">${rowB('user','#16845f','حول التطبيق',"modal('<h2>دفتر الديون</h2><p>تطبيق لتنظيم الديون والحسابات.</p>')")}${rowB('more','#16845f','إصدار التطبيق','notify(\'إصدار : منتظر سلام\')',`<span class="val">1.0.0</span>`)}${rowB('out','#16845f','التواصل مع المطور',"modal('<h2>التواصل مع المطور</h2><p>أضف وسيلة التواصل هنا.</p>')")}</div>`;
 render();
 })();
 </script>
@@ -1308,7 +1375,24 @@ drawGate=function(){draw0();const go=$('#gate .btn.go');if(!creating||!go)return
 const sign0=sign;
 sign=function(create){const box=$('#gate .pick');if(create&&box&&!picked){box.classList.add('bad');box.querySelector('p').textContent='اختار نوع الحساب أولاً';box.scrollIntoView({block:'center'});return}sign0(create)};
 const r0=render;render=function(){applyKind();return r0.apply(this,arguments)};
-if(document.body.classList.contains('gated'))drawGate();render();
+if(document.body.classList.contains('gated'))drawGate();// صفحة حسابي الرئيسية: أقسام مختصرة تفتح صفحات فرعية مستقلة
+const accountProfile=()=>`<div class="profile">${face(S.owner,S.photo,'big')}<h2>${esc(S.owner||'حسابي')}</h2><div class="pill">${S.kind==='shop'?'محل':'خاص بي'}</div></div>`;
+const accountCard=(ic,title,sub,target)=>`<button class="account-entry" onclick="go('${target}')"><span class="account-entry-icon">${icon(ic)}</span><span class="account-entry-copy"><b>${title}</b><small>${sub}</small></span><span class="account-entry-arrow">‹</span></button>`;
+V.me=()=>`${accountProfile()}<h3 class="sec">إدارة الحساب</h3><div class="account-menu">
+${accountCard('user','معلومات الحساب','الاسم، اسم المحل، كلمة السر','account-info')}
+${accountCard('more','إعدادات الحساب','نوع الحساب، المظهر، الحماية والصوت','account-settings')}
+${accountCard('sheet','إدارة البيانات','نسخ احتياطي، استرجاع وسجل التعديلات','account-data')}
+${accountCard('face','معلومات التطبيق','حول التطبيق والإصدار والتواصل','account-about')}
+</div>${user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">تسجيل الخروج</b>','logout()','')}</div>`:''}<p class="by">دفتر الديون<br><small>إصدار : منتظر سلام</small></p>`;
+V['account-info']=()=>`${back("go('me')")}<h1 class="title">معلومات الحساب</h1><p class="mut">إدارة المعلومات الأساسية للحساب.</p><div class="group">${rowB('user','#16845f','تعديل الاسم',"editField('owner','الاسم')",`<span class="val">${esc(S.owner)}</span><span class="chev">‹</span>`)}${rowB('shop','#16845f','تعديل اسم المحل',"editField('shop','اسم المحل')",`<span class="val">${esc(S.shop)}</span><span class="chev">‹</span>`)}${user?rowB('lock','#16845f','تغيير كلمة السر','passForm()'):''}</div>`;
+V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${theme.dark?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}</div>`;
+let accountKindChoice=S.kind||'personal';
+window.pickAccountKind=k=>{accountKindChoice=k;render()};
+window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;if(next==='personal')S.dir='in';save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
+V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>المديونين فقط</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
+V['account-data']=()=>`${back("go('me')")}<h1 class="title">إدارة البيانات</h1><p class="mut">احتفظ بنسخة من بياناتك وراجع التغييرات.</p><div class="group">${rowB('down','#16845f','حفظ نسخة احتياطية','backup()')}${`<label class="li">${tileI('up')}<span class="grow">استرجاع نسخة احتياطية</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`}${rowB('history','#16845f','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}</div>`;
+V['account-about']=()=>`${back("go('me')")}<h1 class="title">معلومات التطبيق</h1><div class="group">${rowB('user','#16845f','حول التطبيق',"modal('<h2>دفتر الديون</h2><p>تطبيق لتنظيم الديون والحسابات.</p>')")}${rowB('more','#16845f','إصدار التطبيق','notify(\'إصدار : منتظر سلام\')',`<span class="val">1.0.0</span>`)}${rowB('out','#16845f','التواصل مع المطور',"modal('<h2>التواصل مع المطور</h2><p>أضف وسيلة التواصل هنا.</p>')")}</div>`;
+render();
 })();
 </script>
 <style id="stage-layer">
@@ -1399,3 +1483,24 @@ if(document.body.classList.contains('gated'))drawGate();
 <style>#gate .f[hidden]{display:none}#gate .f #myname,#gate .f #shopname{text-align:right}</style>
 </body>
 </html>
+
+<style id="account-subpages-style">
+#app .account-menu{display:grid;gap:11px;margin:12px 0 18px}
+#app .account-entry{width:100%;display:flex;align-items:center;gap:13px;text-align:right;padding:15px;border:1px solid var(--line,#dcebe5);border-radius:20px;background:var(--card,#fff);color:var(--ink);font:inherit;box-shadow:0 5px 18px #0c604b0a;transition:transform .18s,border-color .18s,background .18s}
+#app .account-entry:active{transform:scale(.985)}
+#app .account-entry.chosen{border:2px solid #16845f;background:#e8f4ef}
+#app .account-entry-icon{width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:linear-gradient(145deg,#16845f,#086044);color:#fff;display:grid;place-items:center}
+#app .account-entry-icon svg{width:23px;height:23px}
+#app .account-entry-copy{display:grid;gap:4px;flex:1}
+#app .account-entry-copy b{font-size:16px}
+#app .account-entry-copy small{font-size:12px;color:var(--muted,#718078)}
+#app .account-entry-arrow{font-size:25px;color:#16845f;font-weight:800;padding-inline:5px}
+</style>
+
+<style id="svg-navigation-polish">
+#nav button .nav-icon{display:grid;place-items:center;height:27px;margin:0 auto 3px}
+#nav button .nav-icon svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#nav button .nav-label{display:block;font-size:12px;line-height:1.25}
+#nav button.on .nav-icon svg{stroke-width:2.2}
+#app button.btn svg{width:18px;height:18px;vertical-align:-4px;margin-inline-end:5px}
+</style>
