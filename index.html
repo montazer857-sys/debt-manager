@@ -431,15 +431,15 @@ document.addEventListener('click',e=>{if(e.target.closest('button,label.btn,summ
 // ===== الإشعارات =====
 let prevSeen=0;
 const txTime=t=>parseInt(t.id.slice(0,-4),36)||0;
-const dueList=()=>S.people.filter(p=>p.dir==='in'&&(late(p)||soon(p))).sort((a,b)=>a.due.localeCompare(b.due));
-const activity=()=>S.people.filter(p=>p.dir==='in').flatMap(p=>p.tx.map(t=>({p,t}))).sort((a,b)=>txTime(b.t)-txTime(a.t)).slice(0,30);
+const dueList=()=>S.people.filter(p=>late(p)||soon(p)).sort((a,b)=>a.due.localeCompare(b.due));
+const activity=()=>S.people.flatMap(p=>p.tx.map(t=>({p,t}))).sort((a,b)=>txTime(b.t)-txTime(a.t)).slice(0,30);
 const badge=()=>dueList().length+activity().filter(x=>txTime(x.t)>(S.seen||0)).length;
 function openNotes(){prevSeen=S.seen||0;S.seen=Date.now();save();go('notes')}
 const note=(p,icon,title,sub,fresh)=>`<button class="card item ${fresh?'fresh':''}" onclick="go('person','${p.id}')"><div class="row">${face(p.name,p.photo)}<div class="grow"><b>${icon} ${esc(title)}</b><div class="mut">${esc(sub)}</div></div></div></button>`;
 function go(v,id){view=v;if(id!==undefined)pid=id;render();scrollTo(0,0)}
 
 function selectors(){return `<div class="sel noprint">
-<select onchange="S.dir=this.value;save();render()"><option value="in" ${S.dir==='in'?'selected':''}>إليّ (الناس مديونة)</option><option value="out" ${S.dir==='out'?'selected':''}>عليّ (أنا مديون)</option></select>
+<div class="seg">${[['in','أطلبهم'],['out','أنا مدين']].map(([v,l])=>`<button class="${S.dir===v?'on':''}" onclick="S.dir='${v}';flt='';save();render()">${l}</button>`).join('')}</div>
 <select onchange="S.cur=this.value;save();render()">${Object.entries(CUR).map(([k,v])=>`<option value="${k}" ${S.cur===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>`}
 function item(p){const d=sum(p,'debt'),pc=d?Math.min(100,sum(p,'pay')/d*100):0,last=p.tx.map(t=>t.date).sort().pop()||'';
 return `<button class="card item" onclick="go('person','${p.id}')"><div class="row">${face(p.name,p.photo)}<div class="grow"><b>${esc(p.name)}</b><div class="mut">${last}${late(p)?' · <svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,8V12L15,14M12,3A9,9,0,1,0,12,21A9,9,0,1,0,12,3"/></svg> متأخر':''}</div><div class="bar"><span style="width:${pc}%"></span></div></div><span class="amt">${money(rest(p))}</span></div></button>`}
@@ -451,7 +451,7 @@ const V={
 notes(){const due=dueList(),act=activity();
 return `<button class="btn w" style="width:auto;margin-bottom:12px" onclick="go('home')">› رجوع</button><h2><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18,9A6,6,0,0,0,6,9C6,16,3,17,3,19H21C21,17,18,16,18,9M10,22H14"/></svg> الإشعارات</h2>
 <h2><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,8V12L15,14M12,3A9,9,0,1,0,12,21A9,9,0,1,0,12,3"/></svg> المواعيد</h2>${due.map(p=>note(p,late(p)?'<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3A9,9,0,1,0,12,21A9,9,0,1,0,12,3"/></svg>':'<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3A9,9,0,1,0,12,21A9,9,0,1,0,12,3"/></svg>',`${p.name}: ${money(rest(p),p.cur)}`,(late(p)?'انتهى الموعد ':p.due===day()?'الموعد اليوم ':'قرب الموعد ')+p.due+(p.dir==='out'?' (دين عليك)':''))).join('')||'<div class="card mut center">ماكو موعد قريب أو منتهي</div>'}
-<h2><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,3H19V21L16,19L12,21L8,19L5,21Z"/></svg> آخر الحركات</h2>${act.map(({p,t})=>note(p,t.type==='pay'?'<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3,6H21V18H3ZM7,12A5,5,0,0,0,17,12A5,5,0,0,0,7,12"/></svg>':'<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,4V20M4,12H20"/></svg>',`${t.type==='pay'?'تسديد':'دين جديد'} ${money(t.amount,p.cur)}`,`${p.name} · ${t.date}${t.note?' · '+t.note:''}`,txTime(t)>prevSeen)).join('')||'<div class="card mut center">بعد ماكو حركات</div>'}`},
+<h2><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,3H19V21L16,19L12,21L8,19L5,21Z"/></svg> آخر الحركات</h2>${act.map(({p,t})=>note(p,t.type==='pay'?'<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3,6H21V18H3ZM7,12A5,5,0,0,0,17,12A5,5,0,0,0,7,12"/></svg>':'<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,4V20M4,12H20"/></svg>',`${t.type==='pay'?'تسديد':'دين جديد'} ${money(t.amount,p.cur)}`,`${p.name}${p.dir==='out'?' (أنا مدين)':''} · ${t.date}${t.note?' · '+t.note:''}`,txTime(t)>prevSeen)).join('')||'<div class="card mut center">بعد ماكو حركات</div>'}`},
 home(){const a=list(),t=totals(a),pc=t.debt?Math.min(100,Math.round(t.pay/t.debt*100)):0,mine=S.dir==='in';
 const today=round(a.reduce((s,p)=>s+p.tx.filter(x=>x.type==='pay'&&x.date===day()).reduce((n,x)=>n+x.amount,0),0));
 const tile=(c,i,v,l,f)=>`<button class="tile" style="background:linear-gradient(135deg,#16845f,#0b6048)" onclick="go('people');filterBy('${f}')"><i>${i}</i><b>${v}</b>${l}</button>`;
@@ -468,7 +468,7 @@ const debt=sum(p,'debt'),paid=sum(p,'pay'),balance=rest(p),progress=debt?Math.mi
 return `<div class="detail-page">
 <div class="detail-head noprint"><button class="detail-back" onclick="go('people')">→ رجوع</button><span class="detail-tag">ملف الحساب</span></div>
 <section class="detail-profile">${face(p.name,p.photo,'big')}<div class="detail-name">${esc(p.name)}</div><div class="detail-phone">${esc(p.phone||'لا يوجد رقم هاتف')}</div>
-<div class="detail-balance"><small>المبلغ المتبقي</small><strong>${money(balance,p.cur)}</strong><div class="detail-balance-sub">إجمالي الدين ${money(debt,p.cur)} <span>·</span> تم تسديد ${money(paid,p.cur)}</div>
+<div class="detail-balance"><small>${p.dir==='in'?'الباقي أطلبه':'الباقي عليّ'}</small><strong>${money(balance,p.cur)}</strong><div class="detail-balance-sub">إجمالي الدين ${money(debt,p.cur)} <span>·</span> تم تسديد ${money(paid,p.cur)}</div>
 <div class="detail-progress"><i style="width:${progress}%"></i></div><small class="detail-progress-label">نسبة التسديد ${progress}%</small></div></section>
 <div class="detail-actions noprint"><button class="detail-primary" onclick="txForm('debt')"><span>＋</span><b>إضافة دين</b></button><button class="detail-primary alt" onclick="txForm('pay')"><span><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7,7L17,17M17,9V17H9"/></svg></span><b>تسجيل تسديد</b></button></div>
 <section class="detail-section due-card noprint"><div class="detail-section-title"><span class="detail-icon"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,5H20V21H4ZM8,3V7M16,3V7M4,10H20"/></svg></span><div><b>موعد الاستحقاق</b><small>حدد تاريخ التسديد المتفق عليه</small></div></div><input type="date" value="${esc(p.due)}" onchange="setDue(this.value)"></section>
@@ -523,7 +523,7 @@ step===2?`
 `<div class="person-fields"><div class="field"><label for="wiz-due">موعد الاستحقاق <span>اختياري</span></label><input id="wiz-due" name="due" type="date" value="${esc(w.due)}"></div>
 <div class="debt-wizard-panel"><div class="debt-wizard-review"><div><span>الاسم</span><strong>${esc(w.name||'—')}</strong></div><div><span>رقم الموبايل</span><strong>${esc(w.phone||'غير مضاف')}</strong></div><div><span>مبلغ الدين</span><strong>${w.amount?esc(money(round(num(w.amount)),S.cur)):'لم يتم تحديد مبلغ'}</strong></div><div><span>تاريخ الدين</span><strong>${esc(w.date||day())}</strong></div><div><span>التفاصيل</span><strong>${esc(w.note||'—')}</strong></div><div><span>موعد الاستحقاق</span><strong>${esc(w.due||'غير محدد')}</strong></div></div></div>
 <div class="form-hint"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,11H19V21H5ZM8,11V7A4,4,0,0,1,16,7V11"/></svg> راجع المعلومات، وبعدها اضغط حفظ لإضافة الحساب إلى دفتر الديون.</div></div>`;
-d.innerHTML=`<form id="debt-wizard-form"><div class="debt-wizard-head"><div><h2>إضافة دين جديد</h2><p class="debt-wizard-caption">${step===1?'الخطوة الأولى: معلومات الشخص':step===2?'الخطوة الثانية: تفاصيل الدين':'الخطوة الثالثة: مراجعة وحفظ'}</p></div><span class="debt-wizard-step">${step} من 3</span></div>
+d.innerHTML=`<form id="debt-wizard-form"><div class="debt-wizard-head"><div><h2>${S.dir==='in'?'دين جديد (أطلبه)':'دين جديد (أنا مدين)'}</h2><p class="debt-wizard-caption">${step===1?'الخطوة الأولى: معلومات الشخص':step===2?'الخطوة الثانية: تفاصيل الدين':'الخطوة الثالثة: مراجعة وحفظ'}</p></div><span class="debt-wizard-step">${step} من 3</span></div>
 <div class="debt-wizard-progress">${[1,2,3].map(n=>`<span class="${n<=step?'done':''}"></span>`).join('')}</div>${content}<div class="debt-wizard-error" id="wiz-error"></div>
 <div class="debt-wizard-actions">${step>1?'<button type="button" class="back" id="wiz-back">رجوع</button>':''}<button type="button" class="cancel" id="wiz-cancel">إلغاء</button><button type="button" class="next" id="wiz-next">${step===3?'حفظ الدين':'التالي'}</button></div></form>`;
 const form=$('#debt-wizard-form');
@@ -764,7 +764,7 @@ a.forEach(p=>p.tx.forEach(x=>{const k=x.date.slice(0,7);m[k]??={debt:0,pay:0};m[
 const keys=Object.keys(m).sort().slice(-6),max=Math.max(1,...keys.flatMap(k=>[m[k].debt,m[k].pay]));
 const top=byRest(a.filter(p=>rest(p)>0)).slice(0,5),name=k=>MONTHS[Number(k.slice(5))-1]||k;
 return `<h1 class="title">التقارير</h1>
-<div class="seg noprint">${[['in','إليّ'],['out','عليّ']].map(([v,l])=>`<button class="${S.dir===v?'on':''}" onclick="S.dir='${v}';save();render()">${l}</button>`).join('')}</div>
+<div class="seg noprint">${[['in','أطلبهم'],['out','أنا مدين']].map(([v,l])=>`<button class="${S.dir===v?'on':''}" onclick="S.dir='${v}';save();render()">${l}</button>`).join('')}</div>
 <div class="chips noprint">${Object.entries(CUR).map(([k,v])=>`<button class="${S.cur===k?'on':''}" onclick="S.cur='${k}';save();render()">${v[0]}</button>`).join('')}</div>
 <div class="sum"><small>${mine?'الباقي على الناس':'الباقي عليك'}</small><b>${money(t.rest)}</b><div class="track"><span style="width:${pc}%"></span></div><small>${mine?'تم تحصيل':'تم تسديد'} ${pc}% · ${a.filter(p=>rest(p)>0).length} ${mine?'مديون':'دائن'}</small></div>
 <div class="kpis"><div class="card"><small class="mut">كل الديون</small><b class="amt">${money(t.debt)}</b></div><div class="card"><small class="mut">كل التسديدات</small><b class="amt g">${money(t.pay)}</b></div></div>
@@ -1222,7 +1222,7 @@ window.shareStatement=function(){
 };
 </script>
 <style id="shop-layer">
-body.personal .sel select:first-child{display:none}
+
 #app .kind-h{margin:18px 4px 8px}#app .kinds{display:grid;gap:10px;margin-bottom:14px}
 #app .kinds button{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:14px;border:2px solid #16845f22;border-radius:20px;background:none;color:inherit;font:inherit}
 #app .kinds button>span{font-size:28px}#app .kinds button>div{flex:1}#app .kinds b{display:block;font-size:17px}#app .kinds small{opacity:.65}
@@ -1249,7 +1249,7 @@ const total=(a,t)=>round(a.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0));
 const week=s=>entries().filter(x=>weekStart(x.date)===s);
 const summary=a=>`<div class="two3"><div>وارد<b class="grn">${money(total(a,'in'))}</b></div><div>صادر<b class="red">${money(total(a,'out'))}</b></div><div>الصافي<b>${money(round(total(a,'in')-total(a,'out')))}</b></div></div>`;
 const btns=`<div class="btns"><button onclick="cashForm('in')"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,5V19M6,13L12,19L18,13"/></svg> إضافة وارد</button><button onclick="cashForm('out')"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,19V5M6,11L12,5L18,11"/></svg> إضافة صادر</button></div>`;
-window.setKind=k=>{S.kind=k;if(k==='personal')S.dir='in';save();render()};
+window.setKind=k=>{S.kind=k;save();render()};
 window.cashForm=type=>{
   const d=$('#dlg'),today=day(),startOfWeek=weekStart(today),w={step:1,amount:'',note:'',date:today,periodStart:startOfWeek,periodEnd:add(startOfWeek,6)},label=type==='in'?'وارد':'صادر',cur=S.cur;
   d.className='person-dialog';
@@ -1287,7 +1287,7 @@ V.home=function(){let out=home0.call(V);if(S.kind!=='shop')return out;
 const me0=V.me;
 V.me=function(){
   const b=(k,ic,title,sub)=>`<button class="${(S.kind||'personal')===k?'on':''}" aria-pressed="${(S.kind||'personal')===k}" onclick="setKind('${k}')"><span>${ic}</span><div><b>${title}</b><small>${sub}</small></div><i>${(S.kind||'personal')===k?'✓':''}</i></button>`;
-  const card=`<h2 class="kind-h">نوع الحساب</h2><div class="kinds">${b('shop','<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,10V20H20V10M3,10L5,4H19L21,10M9,20V14H15V20"/></svg>','محل','ديون + صادر ووارد')}${b('personal','<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,12A4,4,0,1,0,12,4A4,4,0,1,0,12,12M4,21C4,16,8,14,12,14S20,16,20,21"/></svg>','خاص بي','المديونين فقط')}</div>`;
+  const card=`<h2 class="kind-h">نوع الحساب</h2><div class="kinds">${b('shop','<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,10V20H20V10M3,10L5,4H19L21,10M9,20V14H15V20"/></svg>','محل','ديون + صادر ووارد')}${b('personal','<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,12A4,4,0,1,0,12,4A4,4,0,1,0,12,12M4,21C4,16,8,14,12,14S20,16,20,21"/></svg>','خاص بي','أطلبهم + أنا مدين')}</div>`;
   const out=me0.call(V),i=out.search(/<[^<>]*>الإعدادات</);return i<0?out+card:out.slice(0,i)+card+out.slice(i)};
 let tab='in';window.cashTab=t=>{tab=t;render()};
 V.cash=()=>{
@@ -1301,7 +1301,7 @@ V.cash=()=>{
 };
 
 
-const r0=render;render=function(){const solo=S.kind!=='shop';document.body.classList.toggle('personal',solo);if(solo)S.dir='in';if(view==='cash'&&S.kind!=='shop')view='home';const res=r0.apply(this,arguments);
+const r0=render;render=function(){const solo=S.kind!=='shop';document.body.classList.toggle('personal',solo);if(view==='cash'&&S.kind!=='shop')view='home';const res=r0.apply(this,arguments);
   if(S.kind==='shop'){const n=$('#nav').children[3];if(n){n.innerHTML='<span class="nav-icon">'+icon('cash')+'</span><span class="nav-label">صادر ووارد</span>';n.setAttribute('onclick',"go('cash')");n.classList.toggle('on',view==='cash')}}
   return res};
 // صفحة حسابي الرئيسية: أقسام مختصرة تفتح صفحات فرعية مستقلة
@@ -1318,8 +1318,8 @@ V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات �
 V.more=()=>`${back("go('account-settings')")}<h1 class="title">التنبيه قبل الموعد</h1>${options('warn','المدة',[[1,'يوم واحد'],[3,'3 أيام'],[7,'أسبوع'],[14,'أسبوعين']],S.warn||3)}`;
 let accountKindChoice=S.kind||'personal';
 window.pickAccountKind=k=>{accountKindChoice=k;render()};
-window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;if(next==='personal')S.dir='in';save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
-V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>المديونين فقط</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
+window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
+V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>أطلبهم + أنا مدين</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
 V['account-data']=()=>`${back("go('me')")}<h1 class="title">إدارة البيانات</h1><p class="mut">احتفظ بنسخة من بياناتك وراجع التغييرات.</p><div class="group">${rowB('down','#16845f','حفظ نسخة احتياطية','backup()')}${`<label class="li">${tileI('up')}<span class="grow">استرجاع نسخة احتياطية</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`}${rowB('history','#16845f','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}</div>${cloudCard()}`;
 V['account-about']=()=>`${back("go('me')")}<h1 class="title">معلومات التطبيق</h1><div class="group">${rowB('user','#16845f','حول التطبيق',"modal('<h2>دفتر الديون</h2><p>تطبيق لتنظيم الديون والحسابات.</p>')")}${rowB('more','#16845f','إصدار التطبيق','notify(\'إصدار : منتظر سلام\')',`<span class="val">1.0.0</span>`)}${rowB('out','#16845f','التواصل مع المطور',"window.open('https://wa.me/9647834859806','_blank','noopener')",`<span class="val">واتساب</span><span class="chev">‹</span>`)}</div>`;
 render();
@@ -1356,7 +1356,7 @@ const applyKind=()=>{const n=pending();if(!n||!live||user?.email!==n.id)return f
 window.newAccountKind=id=>{const kind=picked||'personal';picked='';const names=window.newNames||{};Object.assign(S,names,{kind});try{localStorage.setItem(KEY2,JSON.stringify({id,kind,names}))}catch(e){}save();render()};
 const draw0=drawGate;
 drawGate=function(){draw0();const go=$('#gate .btn.go');if(!creating||!go)return;
-  go.insertAdjacentHTML('beforebegin',`<div class="pick"><b>شنو نوع حسابك؟</b><div>${[['personal','<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,12A4,4,0,1,0,12,4A4,4,0,1,0,12,12M4,21C4,16,8,14,12,14S20,16,20,21"/></svg>','ديون خاصة','المديونين فقط'],['shop','<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,10V20H20V10M3,10L5,4H19L21,10M9,20V14H15V20"/></svg>','محل','ديون + صادر ووارد']].map(([k,i,t,s])=>`<button type="button" data-k="${k}" class="${picked===k?'on':''}" aria-pressed="${picked===k}"><span>${i}</span>${t}<small>${s}</small></button>`).join('')}</div><p role="alert"></p></div>`);
+  go.insertAdjacentHTML('beforebegin',`<div class="pick"><b>شنو نوع حسابك؟</b><div>${[['personal','<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,12A4,4,0,1,0,12,4A4,4,0,1,0,12,12M4,21C4,16,8,14,12,14S20,16,20,21"/></svg>','ديون خاصة','أطلبهم + أنا مدين'],['shop','<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,10V20H20V10M3,10L5,4H19L21,10M9,20V14H15V20"/></svg>','محل','ديون + صادر ووارد']].map(([k,i,t,s])=>`<button type="button" data-k="${k}" class="${picked===k?'on':''}" aria-pressed="${picked===k}"><span>${i}</span>${t}<small>${s}</small></button>`).join('')}</div><p role="alert"></p></div>`);
   const box=$('#gate .pick');box.querySelectorAll('button').forEach(b=>b.onclick=()=>{picked=b.dataset.k;box.classList.remove('bad');box.querySelector('p').textContent='';box.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)})})};
 const sign0=sign;
 sign=function(create){const box=$('#gate .pick');if(create&&box&&!picked){box.classList.add('bad');box.querySelector('p').textContent='اختار نوع الحساب أولاً';box.scrollIntoView({block:'center'});return}sign0(create)};
@@ -1375,8 +1375,8 @@ V['account-profile-info']=V['account-info'];
 V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${document.documentElement.dataset.theme==='dark'?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}</div>`;
 let accountKindChoice=S.kind||'personal';
 window.pickAccountKind=k=>{accountKindChoice=k;render()};
-window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;if(next==='personal')S.dir='in';save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
-V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>المديونين فقط</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
+window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
+V['account-kind']=()=>`${back("go('account-settings')")}<h1 class="title">نوع الحساب</h1><p class="mut">اختار نوع الحساب الذي يناسب استخدامك.</p><div class="account-menu"><button class="account-entry ${accountKindChoice==='shop'?'chosen':''}" onclick="pickAccountKind('shop')"><span class="account-entry-icon">${icon('shop')}</span><span class="account-entry-copy"><b>محل</b><small>ديون + صادر ووارد</small></span><span class="account-entry-arrow">${accountKindChoice==='shop'?'✓':'○'}</span></button><button class="account-entry ${accountKindChoice==='personal'?'chosen':''}" onclick="pickAccountKind('personal')"><span class="account-entry-icon">${icon('user')}</span><span class="account-entry-copy"><b>خاص بي</b><small>أطلبهم + أنا مدين</small></span><span class="account-entry-arrow">${accountKindChoice==='personal'?'✓':'○'}</span></button></div><button class="btn w" style="margin-top:16px" onclick="applyAccountKind()" ${accountKindChoice===(S.kind||'personal')?'disabled':''}>تأكيد تغيير النوع</button>`;
 V['account-data']=()=>`${back("go('me')")}<h1 class="title">إدارة البيانات</h1><p class="mut">احتفظ بنسخة من بياناتك وراجع التغييرات.</p><div class="group">${rowB('down','#16845f','حفظ نسخة احتياطية','backup()')}${`<label class="li">${tileI('up')}<span class="grow">استرجاع نسخة احتياطية</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`}${rowB('history','#16845f','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}</div>`;
 V['account-about']=()=>`${back("go('me')")}<h1 class="title">معلومات التطبيق</h1><div class="group">${rowB('user','#16845f','حول التطبيق',"modal('<h2>دفتر الديون</h2><p>تطبيق لتنظيم الديون والحسابات.</p>')")}${rowB('more','#16845f','إصدار التطبيق','notify(\'إصدار : منتظر سلام\')',`<span class="val">1.0.0</span>`)}${rowB('out','#16845f','التواصل مع المطور',"window.open('https://wa.me/9647834859806','_blank','noopener')",`<span class="val">واتساب</span><span class="chev">‹</span>`)}</div>`;
 render();
@@ -1504,11 +1504,11 @@ button .emoji-svg{width:1.25em;height:1.25em}
 <style id="ios-fixes">
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;min-height:49px}
 input[type=date]::-webkit-date-and-time-value{text-align:center;margin:0}
-body.personal .seg{display:none}
+
 input[type=search]{-webkit-appearance:none;appearance:none}
 </style>
 <style id="weekly-report-styles">#app .weekly-report{padding:16px;margin:12px 0;border:1px solid var(--line,#dce9e2);border-radius:20px;background:var(--card,#fff)}#app .weekly-report-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}#app .weekly-report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#app .weekly-report-grid>div{display:grid;gap:6px;background:var(--soft,#f4f8f5);border-radius:13px;padding:10px 7px;min-width:0}#app .weekly-report-grid small{color:var(--muted,#718078);font-size:11px}#app .weekly-report-grid b{font-size:13px;overflow-wrap:anywhere}</style><style id="wallet-layer">
-#app .sel select:first-child{display:none}#app .sel{grid-template-columns:1fr}
+#app .sel{grid-template-columns:1fr}
 #app .wl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:12px}
 #app .wl::-webkit-scrollbar{display:none}
 #app .wl>div{flex:0 0 100%;box-sizing:border-box;min-width:0;min-height:232px;margin:0;scroll-snap-align:center;scroll-snap-stop:always;border:0;border-radius:28px;padding:22px;color:#fff}
@@ -1542,9 +1542,9 @@ V.home=function(){
   return t.innerHTML};
 const r0=render;
 render=function(){
-  S.dir='in'; // بس الناس الي أطلبهم
+  
   const res=r0.apply(this,arguments);
-  document.querySelector('#app .seg')?.remove(); // زر إليّ/عليّ بصفحة التقارير
+  
   const w=$('#app .wl');
   if(w){w.scrollLeft=offset(w,card);
     w.onscroll=()=>{const i=Math.min(1,Math.round(Math.abs(w.scrollLeft)/(w.clientWidth+10)));if(i===card)return;card=i;
@@ -1600,5 +1600,34 @@ render();
 #app .wl>.hm-card{display:flex;flex-direction:column;justify-content:space-between}
 #app .wl>.hm-card>b{font-size:36px;padding:24px 10px}
 </style>
+<style id="dir-phone-layer">#app .sel{display:grid;grid-template-columns:1fr;gap:10px}</style>
+<script>
+// ===== تغيير رقم هاتف الحساب (نفس الحساب ونفس البيانات) =====
+(()=>{
+window.phoneForm=function(){
+  if(!user||!navigator.onLine)return toast('لازم إنترنت حتى تغير رقم الهاتف');
+  modal(`<h2>تغيير رقم الهاتف</h2><p class="mut">رقمك الحالي: <b dir="ltr">${esc(who(user))}</b></p><label>الرقم الجديد</label><input name="phone" type="tel" inputmode="tel" placeholder="07XXXXXXXXX"><label>كلمة السر الحالية</label><input name="pass" type="password" autocomplete="current-password">${err}`,f=>{
+    const id=phoneId(f.phone),pass=digits(f.pass).trim();
+    if(!id)return fail('اكتب رقم موبايل صحيح، مثل 07701234567');
+    if(id===user.email)return fail('هذا نفس رقمك الحالي');
+    if(!pass)return fail('اكتب كلمة السر');
+    const shown='0'+id.slice(3,-DOMAIN.length);
+    ask('تأكيد تغيير رقم الهاتف؟',()=>{(async()=>{
+      try{
+        await A.reauthenticateWithCredential(auth.currentUser,A.EmailAuthProvider.credential(user.email,pass));
+        await A.updateEmail(auth.currentUser,id);
+        render();toast('تغير الرقم. من هسه تسجل دخول بالرقم الجديد '+shown);
+      }catch(e){toast({'auth/invalid-credential':'كلمة السر غلط','auth/wrong-password':'كلمة السر غلط','auth/email-already-in-use':'هذا الرقم مسجل بحساب ثاني','auth/operation-not-allowed':'تغيير الرقم مقفول من إعدادات Firebase (Email enumeration protection)','auth/too-many-requests':'محاولات هواية، انتظر شوي','auth/network-request-failed':'ماكو إنترنت'}[e.code]||'ما تغير: '+(e.code||e.message))}
+    })()},`<p class="mut">الرقم الجديد: <b dir="ltr">${shown}</b><br>راح يصير الدخول بيه، وبياناتك تبقى نفسها.</p>`);
+  },'متابعة');
+};
+const info0=V['account-info'];
+V['account-info']=V['account-profile-info']=function(){
+  let h=info0();if(!user)return h;
+  const row=rowB('user','#16845f','تغيير رقم الهاتف','phoneForm()',`<span class="val" dir="ltr">${esc(who(user))}</span><span class="chev">‹</span>`);
+  return h.replace(/<\/div>$/,row+'</div>');
+};
+})();
+</script>
 </body>
 </html>
