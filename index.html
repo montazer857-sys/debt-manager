@@ -717,7 +717,7 @@ function logout(){
     status='جاري الخروج...';
     const done=await Promise.race([F.waitForPendingWrites(db).then(()=>true),new Promise(r=>setTimeout(r,8000,false))]);
     if(!done)return toast('بعد أكو حركات ما انرفعت، جرب بعدين');
-    stop();await A.signOut(auth);
+    await window.forgetDevice?.();stop();await A.signOut(auth);
     S={...blank(),pin:S.pin,bio:S.bio};base=emptyBase();save();saveBase();store('readwrite',s=>s.clear()).catch(()=>{});render();
   })().catch(bad)},'خروج');
 }
@@ -1765,6 +1765,7 @@ async function wipe(pass){
       for(let i=0;i<docs.length;i+=400){const b=F.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
     }
     await F.deleteDoc(ref('meta','settings'));
+    await window.wipeDevices?.();
     await A.deleteUser(auth.currentUser);
     S=blank();base=emptyBase();
     for(const k of ['debtbook-before-sync','debtbook-newkind'])localStorage.removeItem(k);
@@ -1957,6 +1958,82 @@ drawGate=function(){
   (submit||chk).after(wrap);
 };
 if(document.body.classList.contains('gated'))drawGate();
+})();
+</script>
+<script>
+// ===== الأجهزة المسجلة على الحساب =====
+(()=>{
+const ID='debtbook-device';
+let me=localStorage.getItem(ID);
+if(!me){me=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(ID,me)}
+function deviceName(){
+  const u=navigator.userAgent;
+  const os=/iPhone/.test(u)?'آيفون':/iPad/.test(u)?'آيباد':/Android/.test(u)?'أندرويد':/Windows/.test(u)?'حاسبة Windows':/Mac/.test(u)?'حاسبة Mac':'جهاز';
+  const m=(u.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/)||[])[1];
+  return m&&m.length>2?os+' · '+m:os;
+}
+let uid='',off=null,list=[],error='',leaving=false;
+const mine=()=>ref('devices',me);
+const beat=()=>{if(user&&live&&uid===user.uid&&!leaving)F.setDoc(mine(),{name:deviceName(),app:NATIVE,seen:Date.now()},{merge:true}).catch(fail)};
+const redraw=()=>{if(view==='account-devices'&&!$('#dlg').open)render()};
+function fail(e){error=e.code==='permission-denied'?'قواعد Firebase ما تسمح بقائمة الأجهزة':'ما گدرنا نجيب الأجهزة';redraw()}
+function detach(){off?.();off=null;uid='';list=[];error=''}
+// جهاز ثاني طلب خروج هذا الجهاز
+async function kicked(){
+  leaving=true;
+  try{
+    const done=await Promise.race([F.waitForPendingWrites(db).then(()=>true),new Promise(r=>setTimeout(r,8000,false))]);
+    if(!done){leaving=false;return}
+    const email=user.email;
+    await F.deleteDoc(mine());detach();stop();await A.signOut(auth);
+    localStorage.setItem('debtbook-accounts',JSON.stringify(JSON.parse(localStorage.getItem('debtbook-accounts')||'[]').filter(a=>a.id!==email)));
+    S={...blank(),pin:S.pin,bio:S.bio};base=emptyBase();save();saveBase();store('readwrite',s=>s.clear()).catch(()=>{});render();drawGate();
+    toast('انعمل خروج لهذا الجهاز من جهاز ثاني');
+  }catch(e){}
+  leaving=false;
+}
+// تنبيه إذا انفتح الحساب من جهاز ثاني
+function alertNew(fresh){
+  if(leaving||!uid)return;
+  const k='debtbook-known-'+uid,saved=localStorage.getItem(k),others=list.filter(d=>d.id!==me&&d.name&&!d.out);
+  // أول مرة على هذا الجهاز: نحفظ الموجودين بدون تنبيه
+  if(saved===null){if(fresh)localStorage.setItem(k,JSON.stringify(others.map(d=>d.id)));return}
+  const known=JSON.parse(saved),added=others.filter(d=>!known.includes(d.id));
+  if(added.length&&$('#dlg').open)return void setTimeout(()=>alertNew(false),3000);
+  const ids=others.map(d=>d.id);
+  localStorage.setItem(k,JSON.stringify(fresh?ids:[...new Set([...known,...ids])]));
+  if(!added.length)return;
+  const names=added.map(d=>d.name+' ('+(d.app?'التطبيق':'المتصفح')+')').join('، ');
+  if(NATIVE)Capacitor.Plugins.LocalNotifications?.schedule({notifications:[{id:900001,title:'دخول من جهاز جديد',body:'انفتح حسابك من: '+names}]}).catch(()=>{});
+  modal(`<h2>دخول من جهاز جديد</h2><p class="mut">انفتح حسابك من: <b>${esc(names)}</b></p><p class="mut" style="margin-top:8px">إذا مو إنت، طلّعه وغيّر كلمة السر.</p>`,()=>{for(const d of added)F.setDoc(ref('devices',d.id),{out:true},{merge:true}).catch(fail)},'مو آني، طلّعه');
+}
+function watch(){
+  if(!user||!live){if(!user&&uid)detach();return}
+  if(uid===user.uid)return;
+  detach();uid=user.uid;
+  off=F.onSnapshot(col('devices'),s=>{
+    list=s.docs.map(d=>({id:d.id,...d.data()}));error='';
+    const own=list.find(d=>d.id===me);
+    if(own?.out&&!leaving)kicked();else{redraw();alertNew(!s.metadata?.fromCache)}
+  },fail);
+  beat();
+}
+setInterval(watch,2000);
+setInterval(beat,5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)beat()});
+window.forgetDevice=async()=>{leaving=true;const r=mine();detach();try{await Promise.race([F.deleteDoc(r),new Promise(x=>setTimeout(x,4000))])}catch(e){}leaving=false};
+window.wipeDevices=async()=>{detach();try{for(const d of (await F.getDocsFromServer(col('devices'))).docs)await F.deleteDoc(d.ref)}catch(e){}};
+window.kickDevice=id=>{
+  if(!navigator.onLine)return toast('لازم إنترنت');
+  if(confirm('تسوي تسجيل خروج لهذا الجهاز؟'))F.setDoc(ref('devices',id),{out:true},{merge:true}).catch(fail);
+};
+const when=t=>{const m=Math.floor((Date.now()-t)/60000);return !t?'':m<6?'نشط هسه':m<60?'قبل '+m+' دقيقة':m<1440?'قبل '+Math.floor(m/60)+' ساعة':'قبل '+Math.floor(m/1440)+' يوم'};
+V['account-devices']=()=>{
+  const rows=list.filter(d=>d.name).sort((a,b)=>(b.id===me)-(a.id===me)||b.seen-a.seen).map(d=>`<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><div style="flex:1;min-width:0"><b>${esc(d.name)}</b><p class="mut" style="margin-top:4px">${d.app?'التطبيق':'المتصفح'} · ${d.id===me?'هذا الجهاز':d.out?'بانتظار الخروج':when(d.seen)}</p></div>${d.id===me||d.out?'':`<button class="btn r" style="width:auto" onclick="kickDevice('${esc(d.id)}')">خروج</button>`}</div>`).join('');
+  return `${back("go('account-settings')")}<h1 class="title">الأجهزة المسجلة</h1><p class="mut" style="margin-bottom:14px">الأجهزة الفاتحة هذا الحساب</p>${error?`<div class="card">${error}</div>`:rows||'<div class="card">جاري التحميل...</div>'}`;
+};
+const prev=V['account-settings'];
+V['account-settings']=function(){return prev.apply(this,arguments)+(user?`<div class="group" style="margin-top:16px">${rowB('lock','#16845f','الأجهزة المسجلة',"go('account-devices')")}</div>`:'')};
 })();
 </script>
 </body>
