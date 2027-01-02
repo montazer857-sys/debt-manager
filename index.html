@@ -387,8 +387,9 @@ setTimeout(end,3200)})();
 <nav id="nav"></nav>
 <dialog id="dlg"></dialog>
 <script>
+const NATIVE=!!window.Capacitor?.isNativePlatform?.(),ONLINE_APP=NATIVE||location.protocol.startsWith('http');
 const KEY='debtbook-v1', LOGO='data:image/png;base64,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';
-const blank=()=>({owner:'حيدر دهلوز',shop:'مجمع الحجي',dir:'in',cur:'IQD',photo:'',people:[],log:[],pin:'',bio:''});
+const blank=()=>({owner:'',shop:'',dir:'in',cur:'IQD',photo:'',people:[],log:[],pin:'',bio:''});
 let S=blank();
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let view='home', pid=null, q='';
@@ -488,7 +489,7 @@ me(){return `<div class="center" style="margin-bottom:12px">${face(S.owner,S.pho
 <div class="card"><label style="margin-top:0">اسمك</label><input value="${esc(S.owner)}" onchange="S.owner=this.value.trim();save()"><label>اسم المحل</label><input value="${esc(S.shop)}" onchange="S.shop=this.value.trim();save()"></div>
 ${cloudCard()}<button class="btn w" style="margin-bottom:10px" onclick="S.mute=!S.mute;save();render();tick()">${S.mute?'<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,9V15H8L13,19V5L8,9ZM17,9L21,15M21,9L17,15"/></svg> صوت النقرة مطفي':'<svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,9V15H8L13,19V5L8,9ZM17,9A4,4,0,0,1,17,15M19,6A8,8,0,0,1,19,18"/></svg> صوت النقرة شغال'}</button><div class="stack"><button class="btn" onclick="backup()"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4,3H18L21,6V21H3V3ZM7,3V9H17V3M7,21V14H17V21"/></svg> حفظ نسخة احتياطية</button><label class="btn w" style="margin:0;font-size:16px;color:var(--ink)"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3,6H10L12,8H21V20H3Z"/></svg> استرجاع نسخة<input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label></div>
 <div class="stack" style="margin-top:10px"><button class="btn w" onclick="pinForm()"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5,11H19V21H5ZM8,11V7A4,4,0,0,1,16,7V11"/></svg> ${S.pin?'تغيير أو إلغاء الرمز':'تفعيل رمز سري'}</button>
-${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?`<button class="btn w" onclick="bioToggle()"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3A9,9,0,1,0,12,21A9,9,0,1,0,12,3M8,10H8.1M16,10H16.1M8,15Q12,19,16,15"/></svg> ${S.bio?'إلغاء':'تفعيل'} بصمة الوجه / الإصبع</button>`:''}</div>${history(S.log)}<p class="mut center" style="margin-top:12px">خذ نسخة احتياطية كل فترة.</p>`}};
+${S.pin&&(NATIVE||window.PublicKeyCredential&&location.protocol==='https:')?`<button class="btn w" onclick="bioToggle()"><svg class="emoji-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12,3A9,9,0,1,0,12,21A9,9,0,1,0,12,3M8,10H8.1M16,10H16.1M8,15Q12,19,16,15"/></svg> ${S.bio?'إلغاء':'تفعيل'} بصمة الوجه / الإصبع</button>`:''}</div>${history(S.log)}<p class="mut center" style="margin-top:12px">خذ نسخة احتياطية كل فترة.</p>`}};
 
 let flt='all',peopleSort='amount';
 function filterBy(f){flt=f;q='';render()}
@@ -600,14 +601,14 @@ lock();
 <script>
 // ===== المزامنة مع Firebase =====
 const firebaseConfig={apiKey:"AIzaSyAKua4BaZZkx-KIrVFWfKXGcJRVhHbAZ4o",authDomain:"dene-c76f1.firebaseapp.com",projectId:"dene-c76f1",storageBucket:"dene-c76f1.firebasestorage.app",messagingSenderId:"586429260937",appId:"1:586429260937:web:79f7792fcb751e68775258"};
-const SDK='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+const SDK=NATIVE?'./vendor/firebase-':'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const BASE='debtbook-synced';
 // base = آخر نسخة تسلمها Firebase. نرفع بس الفرق حتى ما يمسح جهاز شغل الثاني
 const emptyBase=()=>({uid:'',people:{},log:{},owner:blank().owner,shop:blank().shop});
 let base=emptyBase();
 try{base={...base,...JSON.parse(localStorage.getItem(BASE)||'{}')}}catch(e){}
 const saveBase=()=>{try{localStorage.setItem(BASE,JSON.stringify(base))}catch(e){}};
-let F,A,auth,db,user=null,unsub=[],pending={},live=false,status=location.protocol.startsWith('http')?'جاري الاتصال...':'المزامنة تشتغل بعد نشر البرنامج على رابط';
+let F,A,auth,db,user=null,unsub=[],pending={},live=false,status=ONLINE_APP?'جاري الاتصال...':'المزامنة تشتغل بعد نشر البرنامج على رابط';
 
 const pack=p=>({name:p.name,phone:p.phone||'',photo:p.photo||'',dir:p.dir,cur:p.cur,due:p.due||'',tx:Object.fromEntries(p.tx.map(t=>[t.id,{...t}]))});
 const ref=(...path)=>F.doc(db,'users',user.uid,...path);
@@ -685,10 +686,10 @@ async function start(u){
 }
 
 async function connect(){
-  if(F||!location.protocol.startsWith('http'))return;
+  if(F||!ONLINE_APP)return;
   try{
     const[app,au,fs]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+n+'.js')));
-    A=au;const a=app.initializeApp(firebaseConfig);auth=A.getAuth(a);
+    A=au;const a=app.initializeApp(firebaseConfig);auth=NATIVE?A.initializeAuth(a,{persistence:A.indexedDBLocalPersistence}):A.getAuth(a);
     db=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})});F=fs;
     A.onAuthStateChanged(auth,start);
   }catch(e){status='ماكو اتصال بـ Firebase';refresh()}
@@ -707,7 +708,7 @@ function sign(create){
   if(pass.length<6)return toast('الرمز لازم 6 أرقام أو أكثر');
   if(create&&digits($('#pass2').value).trim()!==pass)return toast('الرمزين ما متطابقين');
   document.activeElement?.blur();
-  (create?A.createUserWithEmailAndPassword:A.signInWithEmailAndPassword)(auth,id,pass).then(()=>{if(create)window.newAccountKind?.(id);if(create&&newPhoto){S.photo=newPhoto;newPhoto='';save();render()}}).catch(authError);
+  (create?A.createUserWithEmailAndPassword:A.signInWithEmailAndPassword)(auth,id,pass).then(()=>{window.rememberAccount?.(id,pass);if(create)window.newAccountKind?.(id);if(create&&newPhoto){S.photo=newPhoto;newPhoto='';save();render()}}).catch(authError);
 }
 function logout(){
   if(!live)return toast('المزامنة ما شغالة، وإذا طلعت هسه تضيع البيانات. صلّح المزامنة أولاً');
@@ -734,7 +735,7 @@ function drawGate(){const g=$('#gate');g.innerHTML=`<form><img class="logo" src=
 ${creating?'<label>أعد كتابة الرمز</label><input id="pass2" type="password" inputmode="numeric" autocomplete="new-password">':''}
 <button class="btn" style="margin-top:16px">${creating?'إنشاء الحساب':'دخول'}</button></div><p class="mut" id="gatemsg">${auth?'':esc(status)}</p><p class="by">إصدار : منتظر سلام</p></form>`;
   g.querySelector('form').onsubmit=e=>{e.preventDefault();sign(creating)}}
-if(location.protocol.startsWith('http')&&!localStorage.getItem('debtbook-user'))gate(true);
+if(ONLINE_APP&&!localStorage.getItem('debtbook-user'))gate(true);
 // ===== تصميم صفحتي حسابي والتقارير =====
 const IC={home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.3-3.5 2.5-5.5 6.5-5.5s6.2 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 6.8M17 14.5c2.5.5 4 2.2 4.5 5.5"/>',cash:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6V4h10v2"/><circle cx="12" cy="15" r="2.5"/>',more:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',shop:'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',
 sound:'<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -753,7 +754,7 @@ ${rowB('shop','#f0a92e','المحل',"editField('shop','اسم المحل')",`<s
 ${user?rowB('lock','#d97706','تغيير كلمة السر','passForm()'):''}`)}
 ${group('الإعدادات',rowB('sound','#8b5cf6','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)
 +rowB('lock','#1fbf8f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')
-+(S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#0ea5b7','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''))}
++(S.pin&&(NATIVE||window.PublicKeyCredential&&location.protocol==='https:')?rowB('face','#0ea5b7','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''))}
 ${group('البيانات',rowB('down','#23417a','حفظ نسخة احتياطية','backup()')
 +`<label class="li">${tileI('up','#64748b')}<span class="grow">استرجاع نسخة</span><span class="chev">‹</span><input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label>`)}
 <div class="group" style="margin-top:18px">${rowB('history','#475569','سجل التعديلات',"openLog('')",`<span class="val">${S.log.length}</span><span class="chev">‹</span>`)}${rowB('more','#23417a','إعدادات إضافية',"go('more')")}</div>
@@ -1316,7 +1317,7 @@ ${accountCard('sheet','إدارة البيانات','نسخ احتياطي، ا�
 ${accountCard('face','معلومات التطبيق','حول التطبيق والإصدار والتواصل','account-about')}
 </div>${user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">تسجيل الخروج</b>','logout()','')}</div>`:''}<p class="by">دفتر الديون<br><small>إصدار : منتظر سلام</small></p>`;
 V['account-info']=()=>`${back("go('me')")}<h1 class="title">معلومات الحساب</h1><p class="mut">إدارة المعلومات الأساسية للحساب.</p><div class="group"><label class="li">${tileI('cam')}<span class="grow">تغيير صورتي</span><span class="chev">‹</span><input type="file" accept="image/*" hidden onchange="myPhoto(this.files[0])"></label>${rowB('user','#16845f','تعديل الاسم',"editField('owner','الاسم')",`<span class="val">${esc(S.owner)}</span><span class="chev">‹</span>`)}${rowB('shop','#16845f','تعديل اسم المحل',"editField('shop','اسم المحل')",`<span class="val">${esc(S.shop)}</span><span class="chev">‹</span>`)}${user?rowB('lock','#16845f','تغيير كلمة السر','passForm()'):''}</div>`;
-V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${theme.dark?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}${rowB('more','#16845f','التنبيه قبل الموعد',"go('more')",`<span class="val">${S.warn||3} يوم</span><span class="chev">‹</span>`)}</div>`;
+V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${theme.dark?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&(NATIVE||window.PublicKeyCredential&&location.protocol==='https:')?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}${rowB('more','#16845f','التنبيه قبل الموعد',"go('more')",`<span class="val">${S.warn||3} يوم</span><span class="chev">‹</span>`)}</div>`;
 V.more=()=>`${back("go('account-settings')")}<h1 class="title">التنبيه قبل الموعد</h1>${options('warn','المدة',[[1,'يوم واحد'],[3,'3 أيام'],[7,'أسبوع'],[14,'أسبوعين']],S.warn||3)}`;
 let accountKindChoice=S.kind||'personal';
 window.pickAccountKind=k=>{accountKindChoice=k;render()};
@@ -1374,7 +1375,7 @@ ${accountCard('face','معلومات التطبيق','حول التطبيق وا
 </div>${user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">تسجيل الخروج</b>','logout()','')}</div>`:''}<p class="by">دفتر الديون<br><small>إصدار : منتظر سلام</small></p>`;
 V['account-info']=()=>`${back("go('me')")}<h1 class="title">معلومات الحساب</h1><p class="mut">إدارة المعلومات الأساسية للحساب.</p><div class="group">${rowB('user','#16845f','تعديل الاسم',"editField('owner','الاسم')",`<span class="val">${esc(S.owner)}</span><span class="chev">‹</span>`)}${rowB('shop','#16845f','تعديل اسم المحل',"editField('shop','اسم المحل')",`<span class="val">${esc(S.shop)}</span><span class="chev">‹</span>`)}${user?rowB('lock','#16845f','تغيير كلمة السر','passForm()'):''}</div>`;
 V['account-profile-info']=V['account-info'];
-V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${document.documentElement.dataset.theme==='dark'?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&window.PublicKeyCredential&&location.protocol==='https:'?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}</div>`;
+V['account-settings']=()=>`${back("go('me')")}<h1 class="title">إعدادات الحساب</h1><p class="mut">خصص طريقة استخدام التطبيق وحماية حسابك.</p><div class="group">${rowB('shop','#16845f','نوع الحساب',"go('account-kind')",`<span class="val">${S.kind==='shop'?'محل':'خاص بي'}</span><span class="chev">‹</span>`)}<button class="li" onclick="toggleTheme()">${tileI('more')}<span class="grow">الوضع الليلي</span><span class="sw ${document.documentElement.dataset.theme==='dark'?'on':''}"></span></button>${rowB('sound','#16845f','صوت النقرة','toggleSound()',`<span class="sw ${S.mute?'':'on'}"></span>`)}${rowB('lock','#16845f',S.pin?'تغيير أو إلغاء الرمز السري':'تفعيل رمز سري','pinForm()')}${S.pin&&(NATIVE||window.PublicKeyCredential&&location.protocol==='https:')?rowB('face','#16845f','بصمة الوجه / الإصبع','bioToggle()',`<span class="sw ${S.bio?'on':''}"></span>`):''}</div>`;
 let accountKindChoice=S.kind||'personal';
 window.pickAccountKind=k=>{accountKindChoice=k;render()};
 window.applyAccountKind=()=>{const old=S.kind||'personal',next=accountKindChoice;if(old===next)return;modal(`<h2>تأكيد تغيير نوع الحساب</h2><p>تريد تغير نوع الحساب من <b>${old==='shop'?'محل':'خاص بي'}</b> إلى <b>${next==='shop'?'محل':'خاص بي'}</b>؟</p><p class="mut">سيتم تحديث أقسام التطبيق حسب النوع المختار.</p>`,()=>{S.kind=next;save();go('account-settings');notify('تم تغيير نوع الحساب')},'تأكيد التغيير')};
@@ -1737,6 +1738,148 @@ V.cash=()=>{
 <div class="wk-sum"><span>الوارد<b class="grn">${money(vin)}</b></span><span>الصادر<b class="red">${money(vout)}</b></span><span>الصافي<b class="${net>=0?'grn':'red'}">${money(net)}</b></span></div></summary><div class="wk-body">${body||'<div class="wk-empty">ماكو حركات بهذا الأسبوع بعد</div>'}</div></details>`};
   return `<button class="btn w" onclick="go('home')">رجوع</button><div class="cash"><h2>الوارد والصادر</h2>${addBtns()}</div><h2>الأسابيع</h2>${sorted.map(card).join('')}`};
 if(view==='cash')render();
+})();
+</script>
+<style>
+body.native #app{padding-top:calc(env(safe-area-inset-top) + 12px)}body.native #gate form{padding-top:calc(env(safe-area-inset-top) + 20px)}
+body.native [onclick="print()"]{display:none}
+#dlg.privacy{max-height:82vh;overflow:auto;line-height:1.8;font-size:14px}#dlg.privacy h3{font-size:15px;margin:12px 0 4px}#dlg.privacy ul{padding-inline-start:18px;margin:0}
+.plink{display:block;margin:10px auto;background:none;border:0;color:#117a55;text-decoration:underline;font:inherit;font-size:13px}
+</style>
+<script>
+// ===== متطلبات متجر أبل: الخصوصية وحذف الحساب ونسخة الآيفون =====
+(()=>{
+const PRIVACY="<h3>شنو البيانات الي نحفظها</h3><ul><li>رقم هاتفك، ويُستخدم فقط كاسم دخول للحساب.</li><li>كلمة السر، تديرها خدمة Firebase Authentication من Google ولا نگدر نشوفها.</li><li>اسمك واسم محلك وصورتك إذا اخترت.</li><li>البيانات الي تدخلها: أسماء المديونين وأرقامهم وصورهم، مبالغ الديون والتسديد والصادر والوارد، الملاحظات والتواريخ وسجل التعديلات.</li></ul><h3>شلون نجمعها</h3><ul><li>فقط من الي تكتبه أو ترفعه بنفسك. التطبيق ما يقرأ جهات الاتصال ولا الموقع.</li><li>الكاميرا والصور تُستخدم فقط من تختار صورة. بصمة الوجه يتحقق منها الآيفون نفسه وما توصلنا.</li></ul><h3>ليش نستخدمها</h3><ul><li>حتى يشتغل دفتر الديون وتتزامن بياناتك بين أجهزتك. ماكو إعلانات ولا تتبع، وما نبيع البيانات لأي طرف.</li></ul><h3>وين تنحفظ ومنو يشوفها</h3><ul><li>على جهازك، وعلى خوادم Google Firebase المرتبطة بحسابك، وهي تطبق إجراءات حماية البيانات الخاصة بـ Google. كل حساب يوصل لبياناته فقط، ومطور التطبيق بصفته مدير الخدمة عنده صلاحية تقنية على قاعدة البيانات ويستخدمها فقط للصيانة والدعم.</li></ul><h3>مدة الاحتفاظ والحذف</h3><ul><li>تبقى البيانات إلى أن تحذفها. من داخل التطبيق: حسابي ← معلومات الحساب ← حذف الحساب نهائياً. هذا يحذف الحساب وبياناته من الخادم وما ينرجع.</li><li>حتى تسحب موافقتك أو تطلب حذف بياناتك، احذف الحساب أو راسلنا.</li><li>النسخ الاحتياطية وملفات التصدير الي تحفظها بنفسك تبقى عندك.</li></ul><h3>التواصل</h3><ul><li>واتساب المطور: 9647834859806+</li></ul><p>آخر تحديث: 2 كانون الثاني 2027</p>";
+window.showPrivacy=()=>{const d=$('#dlg');d.className='privacy';d.innerHTML='<h2>سياسة الخصوصية</h2>'+PRIVACY+'<button type="button" class="btn">إغلاق</button>';d.querySelector('button.btn').onclick=()=>d.close();d.showModal();d.scrollTop=0};
+$('#dlg').addEventListener('close',()=>$('#dlg').classList.remove('privacy'));
+const link=()=>{const f=$('#gate form');if(f&&!f.querySelector('.plink'))f.insertAdjacentHTML('beforeend','<button type="button" class="plink" onclick="showPrivacy()">سياسة الخصوصية</button>')};
+new MutationObserver(link).observe($('#gate'),{childList:true,subtree:true});link();
+
+async function wipe(pass){
+  toast('جاري حذف الحساب...');
+  try{
+    await A.reauthenticateWithCredential(auth.currentUser,A.EmailAuthProvider.credential(user.email,pass));
+    stop();
+    for(const name of ['people','log','images']){
+      const docs=(await F.getDocsFromServer(col(name))).docs;
+      for(let i=0;i<docs.length;i+=400){const b=F.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
+    }
+    await F.deleteDoc(ref('meta','settings'));
+    await A.deleteUser(auth.currentUser);
+    S=blank();base=emptyBase();
+    for(const k of ['debtbook-before-sync','debtbook-newkind'])localStorage.removeItem(k);
+    save();saveBase();store('readwrite',s=>s.clear()).catch(()=>{});render();
+    toast('انحذف الحساب وكل بياناته');
+  }catch(e){
+    toast(['auth/invalid-credential','auth/wrong-password'].includes(e.code)?'كلمة السر غلط':'ما كمل الحذف، تأكد من الإنترنت وحاول مرة ثانية');
+    if(auth.currentUser&&!live)start(auth.currentUser);
+  }
+}
+window.delAccount=()=>{
+  if(!user||!live||!navigator.onLine)return toast('لازم إنترنت ومزامنة شغالة حتى تحذف الحساب');
+  modal(`<h2>حذف الحساب نهائياً</h2><p class="mut">راح ينحذف حسابك وكل المديونين والحركات والصور، وما تگدر ترجعها.</p><label>كلمة السر</label><input name="pass" type="password" autocomplete="current-password">${err}`,f=>{
+    const pass=digits(f.pass).trim();if(!pass)return fail('اكتب كلمة السر');wipe(pass)},'حذف نهائي');
+};
+const info=V['account-info'];
+V['account-info']=V['account-profile-info']=function(){return info.apply(this,arguments)+(user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">حذف الحساب نهائياً</b>','delAccount()','')}</div>`:'')};
+const settings=V['account-settings'];
+V['account-settings']=function(){return settings.apply(this,arguments)+(user?`<div class="group" style="margin-top:16px">${rowB('out','#d9483b','<b style="color:var(--red)">حذف الحساب نهائياً</b>','delAccount()','')}</div>`:'')};
+const about=V['account-about'];
+V['account-about']=function(){return about.apply(this,arguments)+`<div class="group" style="margin-top:12px">${rowB('lock','#16845f','سياسة الخصوصية','showPrivacy()')}</div>`};
+
+if(!NATIVE)return;
+document.body.classList.add('native');
+const {Filesystem,Share,LocalNotifications,NativeBiometric}=Capacitor.Plugins;
+// التصدير والنسخ الاحتياطي عن طريق قائمة المشاركة
+download=async(name,text)=>{try{const {uri}=await Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await Share.share({files:[uri]})}catch(e){if(!/cancel/i.test(e.message))toast('ما انحفظ الملف')}};
+// قفل بصمة الوجه من النظام
+const verify=()=>NativeBiometric.verifyIdentity({reason:'فتح دفتر الديون'});
+bioToggle=async()=>{if(S.bio){S.bio='';save();return render()}
+  try{if(!(await NativeBiometric.isAvailable()).isAvailable)throw 0;await verify();S.bio='native';save();render();toast('تفعلت البصمة')}catch(e){toast('ما تفعلت البصمة على هذا الجهاز')}};
+bioUnlock=async()=>{try{await verify();unlock()}catch(e){}};
+// إشعار الساعة 10 الصبح بيوم موعد التسديد
+let last='',timer;
+async function remind(){
+  const now=Date.now();
+  const due=S.people.filter(p=>p.due&&rest(p)>0).map(p=>({p,at:new Date(p.due+'T10:00:00')})).filter(x=>x.at>now).sort((a,b)=>a.at-b.at).slice(0,60);
+  const list=due.map((x,i)=>({id:i+1,title:'موعد تسديد اليوم',body:`${x.p.name}: ${money(rest(x.p),x.p.cur)}`,schedule:{at:x.at}}));
+  const key=JSON.stringify(list);if(key===last)return;
+  try{
+    if(list.length){let s=await LocalNotifications.checkPermissions();if(s.display.startsWith('prompt'))s=await LocalNotifications.requestPermissions();if(s.display!=='granted')return}
+    const {notifications}=await LocalNotifications.getPending();
+    if(notifications.length)await LocalNotifications.cancel({notifications});
+    if(list.length)await LocalNotifications.schedule({notifications:list});
+    last=key;
+  }catch(e){}
+}
+const r0=render;render=function(){const out=r0.apply(this,arguments);clearTimeout(timer);timer=setTimeout(remind,800);return out};
+render();
+})();
+</script>
+<script>
+// ===== الحسابات المسجلة على هذا الجهاز =====
+(()=>{
+const LIST='debtbook-accounts';
+const read=()=>{try{return JSON.parse(localStorage.getItem(LIST))||[]}catch(e){return[]}};
+const write=l=>{try{localStorage.setItem(LIST,JSON.stringify(l))}catch(e){}};
+const phone=id=>'0'+id.split('@')[0].slice(3);
+// كلمة السر تنحفظ مشفرة، والمفتاح غير قابل للاستخراج
+const openDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('debtbook-keys',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function key(){
+  const d=await openDb(),st=m=>d.transaction('k',m).objectStore('k');
+  let k=await req(st('readonly').get('acc'));
+  if(!k){k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await req(st('readwrite').put(k,'acc'))}
+  return k;
+}
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let keep=true;
+window.rememberAccount=async(id,pass)=>{
+  if(!keep)return;
+  try{const iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(),new TextEncoder().encode(pass));
+    write([{id,iv:b64(iv),data:b64(data)},...read().filter(a=>a.id!==id)]);
+  }catch(e){toast('ما انحفظ الحساب على هذا الجهاز')}
+};
+async function use(a){
+  let pass;
+  try{pass=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(a.iv)},await key(),unb64(a.data)))}
+  catch(e){return toast('اكتب كلمة السر من جديد')}
+  for(const[s,v]of[['#phone',phone(a.id)],['#pass',pass]]){const i=$(s);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}
+  keep=true;sign(false);
+}
+function panel(box){
+  box.innerHTML='';
+  const list=read();
+  if(!list.length){box.remove();return}
+  for(const a of list){
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:8px';
+    const go=document.createElement('button');go.type='button';go.className='btn w';go.style.cssText='flex:1;direction:ltr';go.textContent=phone(a.id);go.onclick=()=>use(a);
+    const del=document.createElement('button');del.type='button';del.textContent='✕';del.setAttribute('aria-label','حذف الحساب من هذا الجهاز');
+    del.style.cssText='width:48px;border:0;border-radius:14px;background:#fdecea;color:#d9483b;font-size:16px';
+    del.onclick=()=>{if(confirm('تشيل '+phone(a.id)+' من هذا الجهاز؟')){write(read().filter(x=>x.id!==a.id));drawGate()}};
+    row.append(go,del);box.append(row);
+  }
+}
+const draw=drawGate;
+drawGate=function(){
+  draw.apply(this,arguments);
+  const form=$('#gate form'),pass=$('#pass');if(!form||!pass)return;
+  const submit=[...form.querySelectorAll('button')].find(b=>/^\s*(دخول|إنشاء الحساب|إنشاء حساب|سجّل|تسجيل)/.test(b.textContent)&&!b.closest('.tabs')&&!b.classList.contains('link'));
+  const chk=document.createElement('label');chk.style.cssText='display:flex;align-items:center;gap:8px;justify-content:center;margin:10px 0;font-size:13px';
+  const c=document.createElement('input');c.type='checkbox';c.checked=keep;c.style.cssText='width:18px;height:18px;flex:0 0 18px;margin:0';c.onchange=()=>keep=c.checked;
+  chk.append(c,'احفظ الحساب على هذا الجهاز');
+  if(submit)submit.before(chk);else form.append(chk);
+  if(creating||!read().length)return;
+  const wrap=document.createElement('div');wrap.style.marginTop='12px';
+  const open=document.createElement('button');open.type='button';open.className='btn w';open.style.width='100%';open.textContent='الحسابات المسجلة ('+read().length+')';
+  const box=document.createElement('div');box.hidden=true;
+  open.onclick=()=>{box.hidden=!box.hidden};
+  wrap.append(open,box);panel(box);
+  (submit||chk).after(wrap);
+};
+if(document.body.classList.contains('gated'))drawGate();
 })();
 </script>
 </body>
