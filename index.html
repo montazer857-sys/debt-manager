@@ -1839,7 +1839,8 @@ window.rememberAccount=async(id,pass)=>{
   if(!keep)return;
   try{const iv=crypto.getRandomValues(new Uint8Array(12));
     const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(),new TextEncoder().encode(pass));
-    write([{id,iv:b64(iv),data:b64(data)},...read().filter(a=>a.id!==id)]);
+    write([{...read().find(a=>a.id===id),id,iv:b64(iv),data:b64(data)},...read().filter(a=>a.id!==id)]);
+    profile();
   }catch(e){toast('ما انحفظ الحساب على هذا الجهاز')}
 };
 async function use(a){
@@ -1849,19 +1850,55 @@ async function use(a){
   for(const[s,v]of[['#phone',phone(a.id)],['#pass',pass]]){const i=$(s);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}
   keep=true;sign(false);
 }
-function panel(box){
-  box.innerHTML='';
-  const list=read();
-  if(!list.length){box.remove();return}
-  for(const a of list){
-    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:8px';
-    const go=document.createElement('button');go.type='button';go.className='btn w';go.style.cssText='flex:1;direction:ltr';go.textContent=phone(a.id);go.onclick=()=>use(a);
-    const del=document.createElement('button');del.type='button';del.textContent='✕';del.setAttribute('aria-label','حذف الحساب من هذا الجهاز');
-    del.style.cssText='width:48px;border:0;border-radius:14px;background:#fdecea;color:#d9483b;font-size:16px';
-    del.onclick=()=>{if(confirm('تشيل '+phone(a.id)+' من هذا الجهاز؟')){write(read().filter(x=>x.id!==a.id));drawGate()}};
-    row.append(go,del);box.append(row);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const css=el('style');css.textContent=`
+#accpage{position:fixed;inset:0;z-index:9999;overflow-y:auto;background:#f6f9f7;color:#1b2138;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+#accpage .wrap{max-width:460px;margin:auto}
+#accpage .back{border:0;background:#fff;color:inherit;font:700 15px inherit;font-family:inherit;border-radius:16px;padding:12px 18px;box-shadow:0 4px 14px #0000000f}
+#accpage h2{font-size:28px;margin:22px 0 4px}
+#accpage .sub{color:#7b857f;font-size:13px;margin:0 0 18px}
+#accpage .acc{display:flex;align-items:center;gap:6px;background:#fff;border-radius:22px;margin-bottom:12px;padding:6px 6px 6px 10px;box-shadow:0 6px 20px #117a5512}
+#accpage .go{flex:1;min-width:0;display:flex;align-items:center;gap:14px;border:0;background:none;color:inherit;font-family:inherit;text-align:start;padding:10px 6px}
+#accpage .pic{width:60px;height:60px;flex:0 0 60px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:linear-gradient(145deg,#3d8062,#285e47);color:#fff;font-size:24px;font-weight:800;border:3px solid #dcefe4}
+#accpage .txt{min-width:0;display:grid;gap:4px}
+#accpage .txt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#accpage .txt small{font-size:13px;color:#7b857f;direction:ltr;text-align:right}
+#accpage .del{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:12px;background:#fdecea;color:#d9483b;font-size:14px}
+#accpage .add{width:100%;border:2px dashed #9cc7b0;background:none;color:#117a55;border-radius:22px;padding:16px;font:700 15px inherit;font-family:inherit;margin-top:4px}
+html[data-theme=dark] #accpage{background:#101c16;color:#e6f0ea}
+html[data-theme=dark] #accpage .acc,html[data-theme=dark] #accpage .back{background:#1b2d23}`;
+document.head.append(css);
+const closePage=()=>$('#accpage')?.remove();
+function openPage(){
+  closePage();
+  const page=el('div'),wrap=el('div','wrap');page.id='accpage';page.dir='rtl';
+  const back=el('button','back','‹ رجوع');back.type='button';back.onclick=closePage;
+  wrap.append(back,el('h2','','الحسابات المسجلة'),el('p','sub','اختار الحساب اللي تريد تدخل عليه'));
+  for(const a of read()){
+    const row=el('div','acc'),go=el('button','go'),txt=el('span','txt'),name=a.name||a.shop||'بدون اسم';
+    go.type='button';go.onclick=()=>{closePage();use(a)};
+    let pic;
+    if(/^data:image\//.test(a.photo||'')){pic=el('img','pic');pic.src=a.photo;pic.alt=''}
+    else pic=el('span','pic',a.name||a.shop?name.trim()[0]:'👤');
+    txt.append(el('b','',name),el('small','',phone(a.id)));
+    go.append(pic,txt);
+    const del=el('button','del','✕');del.type='button';del.setAttribute('aria-label','حذف الحساب من هذا الجهاز');
+    del.onclick=()=>{if(confirm('تشيل '+name+' من هذا الجهاز؟')){write(read().filter(x=>x.id!==a.id));drawGate();if(read().length)openPage();else closePage()}};
+    row.append(go,del);wrap.append(row);
   }
+  const add=el('button','add','+ دخول بحساب آخر');add.type='button';add.onclick=closePage;
+  wrap.append(add);page.append(wrap);document.body.append(page);
 }
+// نحفظ اسم صاحب الحساب وصورته حتى يطلعون بالصفحة
+function profile(){
+  if(!user)return;
+  const l=read(),a=l.find(x=>x.id===user.email);if(!a)return;
+  const name=S.owner&&S.owner!==blank().owner?S.owner:'',shop=S.shop&&S.shop!==blank().shop?S.shop:'';
+  const next={name:name||a.name||'',shop:shop||a.shop||'',photo:S.photo||a.photo||''};
+  if(next.name===a.name&&next.shop===a.shop&&next.photo===a.photo)return;
+  Object.assign(a,next);write(l);
+}
+const shown=render;render=function(){const out=shown.apply(this,arguments);profile();return out};
 const draw=drawGate;
 drawGate=function(){
   draw.apply(this,arguments);
@@ -1874,9 +1911,8 @@ drawGate=function(){
   if(creating||!read().length)return;
   const wrap=document.createElement('div');wrap.style.marginTop='12px';
   const open=document.createElement('button');open.type='button';open.className='btn w';open.style.width='100%';open.textContent='الحسابات المسجلة ('+read().length+')';
-  const box=document.createElement('div');box.hidden=true;
-  open.onclick=()=>{box.hidden=!box.hidden};
-  wrap.append(open,box);panel(box);
+  open.onclick=openPage;
+  wrap.append(open);
   (submit||chk).after(wrap);
 };
 if(document.body.classList.contains('gated'))drawGate();
