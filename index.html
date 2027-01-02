@@ -1641,5 +1641,103 @@ V['account-info']=V['account-profile-info']=function(){
 };
 })();
 </script>
+<style>
+#app .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}#app .ph h2{margin:0}
+#app .ph select{width:auto;padding:7px 10px;font-size:14px;border-radius:12px}
+#app .psum{display:flex;justify-content:space-between;align-items:center;background:#117a55;color:#fff;border-radius:18px;padding:12px 16px;margin-bottom:10px}#app .psum b{font-size:21px;display:block}
+#app .pchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px 0 6px}#app .pchips button{white-space:nowrap;padding:7px 13px;border-radius:20px;border:1.5px solid #8884;color:inherit;font-size:13px}
+#app .pchips button.on{background:#117a55;border-color:#117a55;color:#fff}
+#app .psort{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}#app .psort select{width:auto;padding:5px 9px;font-size:13px;border-radius:10px}
+#app .card.pc{display:flex;align-items:center;gap:6px;padding:8px 10px;margin-bottom:7px}
+#app .pc .open{flex:1;min-width:0;display:flex;align-items:center;gap:9px;text-align:right;color:inherit}
+#app .pc .av{width:40px;height:40px;font-size:17px}#app .pc .grow b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .pc small{display:block;font-size:11px;opacity:.7}#app .pc small.late{color:var(--red);opacity:1;font-weight:700}#app .pc .amt{display:block;font-size:14px}
+#app .pc .bar{height:4px;margin-top:3px}
+#app .pc .qa{width:36px;height:36px;border-radius:12px;flex:none;display:grid;place-items:center;background:#117a5518;color:#117a55;font-size:21px;font-weight:700}
+#app .pc .qa.pay{background:#117a55;color:#fff}#app .pc .qa:disabled{opacity:.3}
+</style>
+<script>
+// ===== تحسينات صفحة المديونين =====
+(()=>{
+let sort='amount';
+const ago=d=>Math.round((Date.parse(day())-Date.parse(d))/864e5);
+const days=n=>n===1?'يوم واحد':n===2?'يومين':n<11?n+' أيام':n+' يوم';
+const lastTime=p=>Math.max(0,...p.tx.map(t=>Date.parse(t.date)||0));
+function when(p){
+  if(late(p))return ['late','متأخر '+days(ago(p.due))];
+  if(soon(p))return ['',p.due===day()?'موعده اليوم':'موعده بعد '+days(-ago(p.due))];
+  if(!p.tx.length)return ['','بدون حركات'];
+  const n=ago(new Date(lastTime(p)).toISOString().slice(0,10));
+  return ['','آخر حركة: '+(n<=0?'اليوم':n===1?'أمس':'قبل '+days(n))]}
+function card(p){const d=sum(p,'debt'),paid=sum(p,'pay'),[cls,text]=when(p);
+  return `<div class="card pc"><button class="open" onclick="go('person','${p.id}')">${face(p.name,p.photo)}<span class="grow"><b>${esc(p.name)}</b><small class="${cls}">${text}</small>${paid&&d?`<span class="bar" style="display:block"><span style="width:${Math.min(100,paid/d*100)}%"></span></span>`:''}</span><span class="amt">${money(rest(p),p.cur)}</span></button>
+<button class="qa" aria-label="إضافة دين على ${esc(p.name)}" onclick="quickTx('${p.id}','debt')">＋</button><button class="qa pay" aria-label="تسديد من ${esc(p.name)}" ${rest(p)>0?'':'disabled'} onclick="quickTx('${p.id}','pay')">✓</button></div>`}
+window.quickTx=(id,type)=>{pid=id;txForm(type);const h=$('#dlg h2'),p=S.people.find(x=>x.id===id);if(h&&p)h.textContent+=' · '+p.name};
+window.setFilter=f=>{flt=f;render()};
+window.setSort=v=>{sort=v;fill()};
+V.people=()=>{const a=list(),open=a.filter(p=>rest(p)>0),mine=S.dir==='in';
+  const chip=(v,l,n)=>`<button class="${flt===v?'on':''}" onclick="setFilter('${v}')">${l} ${n}</button>`;
+  return `<div class="ph"><h2>${mine?'المديونين':'الدائنين'}</h2><select aria-label="العملة" onchange="S.cur=this.value;save();render()">${Object.entries(CUR).map(([k,v])=>`<option value="${k}" ${S.cur===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+${S.kind==='shop'?'':`<div class="seg" style="margin-bottom:10px">${[['in','أطلبهم'],['out','أنا مدين']].map(([v,l])=>`<button class="${S.dir===v?'on':''}" onclick="S.dir='${v}';flt='';save();render()">${l}</button>`).join('')}</div>`}
+<div class="psum"><span>عدد ${mine?'المديونين':'الدائنين'}<b>${open.length}</b></span><span style="text-align:left">مجموع الباقي<b>${money(totals(a).rest)}</b></span></div>
+<input type="search" aria-label="البحث" placeholder="🔍 دوّر بالاسم أو رقم الهاتف" value="${esc(q)}" oninput="q=this.value;fill()">
+<div class="pchips">${chip('','الكل',a.length)}${chip('late','متأخرين',a.filter(late).length)}${chip('soon','قريب موعدهم',a.filter(soon).length)}${chip('paid','مسددين',a.length-open.length)}${flt==='today'?chip('today','سددوا اليوم',''):''}</div>
+<label class="psort">الترتيب<select onchange="setSort(this.value)">${[['amount','الأكثر مبلغاً'],['new','أحدث حركة'],['name','الاسم']].map(([v,l])=>`<option value="${v}" ${sort===v?'selected':''}>${l}</option>`).join('')}</select></label>
+<div id="res"></div>`};
+fill=function(){const r=$('#res');if(!r)return;const s=digits(q.trim());
+  let a=list().filter(p=>p.name.includes(q.trim())||digits(p.phone||'').includes(s));
+  const f={open:p=>rest(p)>0,late,soon,paid:p=>rest(p)<=0,today:p=>p.tx.some(t=>t.type==='pay'&&t.date===day())}[flt];if(f)a=a.filter(f);
+  a.sort(sort==='name'?(x,y)=>x.name.localeCompare(y.name,'ar'):sort==='new'?(x,y)=>lastTime(y)-lastTime(x):(x,y)=>rest(y)-rest(x));
+  r.innerHTML=a.length?a.map(card).join(''):'<div class="card center mut">ماكو أسماء هنا</div>'};
+if(view==='people')render();
+})();
+</script>
+<style>
+#app .wk{background:var(--card,#fff);border:1px solid #117a5533;border-radius:20px;margin:0 0 10px;overflow:hidden}
+#app .wk summary{list-style:none;cursor:pointer;padding:14px}#app .wk summary::-webkit-details-marker{display:none}
+#app .wk-h{display:flex;justify-content:space-between;align-items:center;gap:8px}#app .wk-h b{font-size:15px}
+#app .wk-h em{font-style:normal;font-size:11px;background:#117a55;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+#app .wk-h i{font-style:normal;transition:transform .2s;opacity:.6}#app .wk[open] .wk-h i{transform:rotate(180deg)}
+#app .wk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}
+#app .wk-sum span{background:#8881;border-radius:12px;padding:7px 2px;font-size:11px}#app .wk-sum b{display:block;font-size:13px;white-space:nowrap}
+#app .wk-body{padding:0 14px 8px;border-top:1px solid #8882}
+#app .wk-day{display:flex;justify-content:space-between;font-size:12px;font-weight:700;background:#117a5514;color:#117a55;border-radius:10px;padding:6px 10px;margin:10px 0 2px}
+#app .wk-tx{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #8882}#app .wk-tx:last-child{border:0}
+#app .wk-tx span{flex:1;min-width:0;font-size:14px}#app .wk-tx b{font-size:14px;white-space:nowrap}
+#app .wk-tx button{width:30px;height:30px;border-radius:9px;background:#8881;color:inherit;flex:none}
+#app .wk-empty{text-align:center;opacity:.6;font-size:13px;padding:14px 0 6px}
+</style>
+<script>
+// ===== صفحة الصادر والوارد: كل أسبوع وحركاته جواه =====
+(()=>{
+const NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const at=d=>new Date(d+'T12:00:00');
+const add=(d,n)=>{const x=at(d);x.setDate(x.getDate()+n);return day(x)};
+const weekStart=d=>add(d,-((at(d).getDay()+1)%7));
+const short=d=>at(d).getDate()+'/'+(at(d).getMonth()+1);
+const opened=new Map();
+window.wkToggle=(k,o)=>opened.set(k,o);
+const addBtns=()=>`<div class="btns"><button onclick="cashForm('in')">↓ إضافة وارد</button><button onclick="cashForm('out')">↑ إضافة صادر</button></div>`;
+V.cash=()=>{
+  const all=Object.values(S.cash||{}).filter(x=>x.cur===S.cur),today=day(),weeks=new Map();
+  const get=(start,end)=>{const k=start+'|'+end;if(!weeks.has(k))weeks.set(k,{k,start,end,in:[],out:[]});return weeks.get(k)};
+  all.filter(x=>x.type==='in').forEach(x=>get(x.periodStart||x.date,x.periodEnd||add(x.periodStart||x.date,6)).in.push(x));
+  const periods=[...weeks.values()].sort((a,b)=>b.start.localeCompare(a.start));
+  // كل صادر ينحسب مرة وحدة بس
+  all.filter(x=>x.type==='out').forEach(x=>(periods.find(w=>x.date>=w.start&&x.date<=w.end)||get(weekStart(x.date),add(weekStart(x.date),6))).out.push(x));
+  if(![...weeks.values()].some(w=>today>=w.start&&today<=w.end))get(weekStart(today),add(weekStart(today),6));
+  const sorted=[...weeks.values()].sort((a,b)=>b.start.localeCompare(a.start));
+  const total=a=>round(a.reduce((s,x)=>s+x.amount,0));
+  const row=(x,label)=>`<div class="wk-tx"><span>${esc(x.note||label)}</span><b class="${x.type==='in'?'grn':'red'}">${x.type==='in'?'+':'−'} ${money(x.amount)}</b><button aria-label="حذف" onclick="delCash('${esc(x.id)}')">×</button></div>`;
+  const card=w=>{const now=today>=w.start&&today<=w.end,vin=total(w.in),vout=total(w.out),net=round(vin-vout);
+    const days=[...new Set(w.out.map(x=>x.date))].sort();
+    const body=(w.in.length?'<div class="wk-day"><span>الوارد</span></div>'+w.in.map(x=>row(x,'وارد الأسبوع')).join(''):'')
+      +days.map(d=>{const a=w.out.filter(x=>x.date===d).sort((p,q)=>p.id.localeCompare(q.id));return `<div class="wk-day"><span>${NAMES[at(d).getDay()]} ${short(d)}</span><span>صادر ${money(total(a))}</span></div>`+a.map(x=>row(x,'صادر')).join('')}).join('');
+    return `<details class="wk" ${(opened.has(w.k)?opened.get(w.k):now)?'open':''} ontoggle="wkToggle('${esc(w.k)}',this.open)"><summary><div class="wk-h"><b>من ${NAMES[at(w.start).getDay()]} ${short(w.start)} إلى ${NAMES[at(w.end).getDay()]} ${short(w.end)}</b>${now?'<em>هذا الأسبوع</em>':''}<i>▼</i></div>
+<div class="wk-sum"><span>الوارد<b class="grn">${money(vin)}</b></span><span>الصادر<b class="red">${money(vout)}</b></span><span>الصافي<b class="${net>=0?'grn':'red'}">${money(net)}</b></span></div></summary><div class="wk-body">${body||'<div class="wk-empty">ماكو حركات بهذا الأسبوع بعد</div>'}</div></details>`};
+  return `<button class="btn w" onclick="go('home')">رجوع</button><div class="cash"><h2>الوارد والصادر</h2>${addBtns()}</div><h2>الأسابيع</h2>${sorted.map(card).join('')}`};
+if(view==='cash')render();
+})();
+</script>
 </body>
 </html>
