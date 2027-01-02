@@ -1868,9 +1868,35 @@ const css=el('style');css.textContent=`
 html[data-theme=dark] #accpage{background:#101c16;color:#e6f0ea}
 html[data-theme=dark] #accpage .acc,html[data-theme=dark] #accpage .back{background:#1b2d23}`;
 document.head.append(css);
-const closePage=()=>$('#accpage')?.remove();
-function openPage(){
-  closePage();
+// حركة التفليش: الصفحة تنقسم قطع تطير وتدور، أو تتجمع
+let current=null,busy=false;
+function shatter(page,out,done){
+  if(!page.animate){done();return}
+  busy=true;
+  const cols=4,rows=7,W=innerWidth,H=innerHeight,top=page.scrollTop,parts=[],runs=[];
+  const stage=document.createElement('div');
+  stage.style.cssText='position:fixed;inset:0;z-index:10000;overflow:hidden;perspective:900px';
+  document.body.append(stage);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const s=page.cloneNode(true);s.style.visibility='visible';s.style.pointerEvents='none';
+    s.style.clipPath=`inset(${r*100/rows}% ${100-(c+1)*100/cols}% ${100-(r+1)*100/rows}% ${c*100/cols}%)`;
+    const cx=(c+.5)*W/cols,cy=(r+.5)*H/rows;s.style.transformOrigin=cx+'px '+cy+'px';
+    stage.append(s);s.scrollTop=top;parts.push([s,cx-W/2,cy-H/2]);
+  }
+  page.style.visibility='hidden';
+  for(const[s,dx,dy]of parts){
+    const spin=()=>(Math.random()-.5)*540;
+    const far={transform:`translate3d(${dx*1.9+(Math.random()-.5)*160}px,${dy*1.5+(Math.random()-.5)*160}px,${Math.random()*500-150}px) rotateX(${spin()}deg) rotateY(${spin()}deg) rotate(${spin()/3}deg) scale(.4)`,opacity:0};
+    const near={transform:'translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotate(0deg) scale(1)',opacity:1};
+    const delay=Math.hypot(dx,dy)/Math.hypot(W,H)*(out?260:320);
+    runs.push(s.animate(out?[near,far]:[far,near],{duration:out?620:760,delay,fill:'both',easing:out?'cubic-bezier(.55,0,.9,.4)':'cubic-bezier(.16,1.15,.3,1)'}).finished);
+  }
+  Promise.allSettled(runs).then(()=>{page.style.visibility='';stage.remove();busy=false;done()});
+}
+const closePage=()=>{const page=current;if(!page||busy)return;current=null;shatter(page,true,()=>{});page.remove()};
+function openPage(instant){
+  if(busy)return;
+  current?.remove();current=null;
   const page=el('div'),wrap=el('div','wrap');page.id='accpage';page.dir='rtl';
   const back=el('button','back','‹ رجوع');back.type='button';back.onclick=closePage;
   wrap.append(back,el('h2','','الحسابات المسجلة'),el('p','sub','اختار الحساب اللي تريد تدخل عليه'));
@@ -1883,11 +1909,12 @@ function openPage(){
     txt.append(el('b','',name),el('small','',phone(a.id)));
     go.append(pic,txt);
     const del=el('button','del','✕');del.type='button';del.setAttribute('aria-label','حذف الحساب من هذا الجهاز');
-    del.onclick=()=>{if(confirm('تشيل '+name+' من هذا الجهاز؟')){write(read().filter(x=>x.id!==a.id));drawGate();if(read().length)openPage();else closePage()}};
+    del.onclick=()=>{if(confirm('تشيل '+name+' من هذا الجهاز؟')){write(read().filter(x=>x.id!==a.id));drawGate();if(read().length)openPage(true);else closePage()}};
     row.append(go,del);wrap.append(row);
   }
   const add=el('button','add','+ دخول بحساب آخر');add.type='button';add.onclick=closePage;
-  wrap.append(add);page.append(wrap);document.body.append(page);
+  wrap.append(add);page.append(wrap);document.body.append(page);current=page;
+  if(instant!==true)shatter(page,false,()=>{});
 }
 // نحفظ اسم صاحب الحساب وصورته حتى يطلعون بالصفحة
 function profile(){
@@ -1911,7 +1938,7 @@ drawGate=function(){
   if(creating||!read().length)return;
   const wrap=document.createElement('div');wrap.style.marginTop='12px';
   const open=document.createElement('button');open.type='button';open.className='btn w';open.style.width='100%';open.textContent='الحسابات المسجلة ('+read().length+')';
-  open.onclick=openPage;
+  open.onclick=()=>openPage();
   wrap.append(open);
   (submit||chk).after(wrap);
 };
